@@ -2,7 +2,7 @@
 
 **An IDE for visual agent orchestration.** Plan the work as a graph, give every task its own Claude, and see at a glance what's running, what's stuck and what needs you.
 
-**[See how it works](https://bhugo.dev/prototypes/koda)**: a tour with recordings of the app, and one feature followed from an empty plan to a merged pull request.
+**[See how it works](https://bhugo.dev/projects/koda)**: a tour with recordings of the app, and one feature followed from an empty plan to a merged pull request.
 
 ![A plan in Koda: the planner's conversation on the left, and beside it a graph of subtasks. Two Claudes are working, one needs an answer, and one subtask is blocked.](docs/images/plan.webp)
 
