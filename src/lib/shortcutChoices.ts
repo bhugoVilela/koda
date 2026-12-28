@@ -18,6 +18,10 @@ export const BINDABLE: readonly Action[] = ACTIONS.filter((a: Action) => a.args.
 
 const defaultOf = (a: Action) => a.shortcut ?? null;
 
+/** Whether an action leaves `shortcut` to the terminal when nothing is saved about that. */
+const leavesByDefault = (a: Action, shortcut: string | null) =>
+  a.leaveToTerminals === "default-shortcut" ? shortcut === defaultOf(a) : !!a.leaveToTerminals;
+
 /**
  * Every action's shortcut, by id. What the user chose comes first: a default they gave to another action is that one's
  * alone, and comes back once it's free. So no two have the same, whatever is saved or a later Koda gives by default.
@@ -41,20 +45,18 @@ export function bindings(choices: ShortcutChoices): Map<string, Binding> {
   }
   for (const a of BINDABLE) if (chosen(a) === undefined) take(a.id, defaultOf(a));
   return new Map(
-    BINDABLE.map((a) => [
-      a.id,
-      {
-        shortcut: shortcuts.get(a.id) ?? null,
-        leaveToTerminals: choices[a.id]?.leaveToTerminals ?? !!a.leaveToTerminals,
-      },
-    ]),
+    BINDABLE.map((a) => {
+      const own = chosen(a);
+      const leave = choices[a.id]?.leaveToTerminals ?? leavesByDefault(a, own === undefined ? defaultOf(a) : own);
+      return [a.id, { shortcut: shortcuts.get(a.id) ?? null, leaveToTerminals: leave }];
+    }),
   );
 }
 
 /** Whether an action's shortcut or its "Leave to terminals" isn't the default. */
 export function isChanged(choices: ShortcutChoices, a: Action): boolean {
   const now = bindings(choices).get(a.id)!;
-  return now.shortcut !== defaultOf(a) || now.leaveToTerminals !== !!a.leaveToTerminals;
+  return now.shortcut !== defaultOf(a) || now.leaveToTerminals !== leavesByDefault(a, defaultOf(a));
 }
 
 /** The action that has a shortcut now, other than `id`. */
@@ -69,7 +71,7 @@ function put(choices: ShortcutChoices, a: Action, shortcut: string | null, leave
   const { [a.id]: _, ...rest } = choices;
   const choice = {
     ...(shortcut !== defaultOf(a) ? { shortcut } : {}),
-    ...(leave !== !!a.leaveToTerminals ? { leaveToTerminals: leave } : {}),
+    ...(leave !== leavesByDefault(a, shortcut) ? { leaveToTerminals: leave } : {}),
   };
   return Object.keys(choice).length ? { ...rest, [a.id]: choice } : rest;
 }
@@ -94,7 +96,7 @@ export const withLeaveToTerminals = (choices: ShortcutChoices, a: Action, leave:
 
 /** Back to an action's defaults; one that has its shortcut is left without. */
 export const withDefaults = (choices: ShortcutChoices, a: Action): ShortcutChoices =>
-  withLeaveToTerminals(withShortcutFor(choices, a, defaultOf(a)), a, !!a.leaveToTerminals);
+  withLeaveToTerminals(withShortcutFor(choices, a, defaultOf(a)), a, leavesByDefault(a, defaultOf(a)));
 
 /** Shortcuts that do something else in every app or everywhere in Koda, and what. */
 const RESERVED: Record<string, string> = {

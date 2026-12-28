@@ -2,6 +2,7 @@
  * Runs the actions of src/lib/actions.ts from everywhere they can come from:
  * the keyboard, the app menu, buttons, and `koda app`.
  */
+import { SHELL_SHORTCUTS } from "../assistant/ui/keys";
 import { ACTIONS, type Action, type ActionId, type Caller } from "./actions";
 import { type MenuGroups, type MenuName, menuSet } from "./native";
 import { SETTINGS } from "./settingsList";
@@ -9,7 +10,7 @@ import { bindings, type Binding } from "./shortcutChoices";
 import { type KeyPress, matches, shortcutLabel } from "./shortcuts";
 import type { ShortcutChoices } from "./types";
 import { getState, subscribe, toast } from "./store";
-import { terminalHasFocus } from "./views";
+import { assistantHasFocus, terminalHasFocus } from "./views";
 
 const BY_ID = new Map<string, Action>(ACTIONS.map((a) => [a.id, a]));
 
@@ -59,8 +60,15 @@ export const runAction = (id: ActionId) => runForUser(BY_ID.get(id)!, "button");
 export const ECHO_MS = 300;
 let lastKey: { id: string; at: number } | null = null;
 
-/** The keyboard is the floating terminal's, and the action leaves its shortcut to it. */
-const leftToTerminal = (action: Action) => bindingOf(action).leaveToTerminals && terminalHasFocus();
+/**
+ * What has the keyboard keeps the action's shortcut: the floating terminal one that's left to it, the assistant's box
+ * its own editing keys (Ctrl-L clears there, whatever else it's for).
+ */
+function leftToFocus(action: Action): boolean {
+  const { shortcut, leaveToTerminals } = bindingOf(action);
+  if (leaveToTerminals && terminalHasFocus()) return true;
+  return shortcut !== null && SHELL_SHORTCUTS.includes(shortcut) && assistantHasFocus();
+}
 
 /**
  * A key pressed anywhere in the app's page, before anything else sees it (a terminal would send it to its program).
@@ -72,7 +80,7 @@ export function handleKey(e: KeyPress & Pick<KeyboardEvent, "repeat">, now = Dat
     const { shortcut } = bindingOf(a);
     return shortcut !== null && matches(shortcut, e);
   }) as Action | undefined;
-  if (!action || leftToTerminal(action) || action.unavailable?.()) return false;
+  if (!action || leftToFocus(action) || action.unavailable?.()) return false;
   if (e.repeat) return true;
   lastKey = { id: action.id, at: now };
   runForUser(action, "key");
@@ -98,7 +106,7 @@ export function menuPlace(a: Action): Action["menu"] {
 
 export const inMenu = (a: Action) => !!menuPlace(a);
 
-/** What the app menu shows, in the order of the list. A shortcut left to the terminal isn't in it while that has the focus: the menu would take the key. */
+/** What the app menu shows, in the order of the list. A shortcut left to what has the focus isn't in it meanwhile: the menu would take the key. */
 export function menus(): Record<MenuName, MenuGroups> {
   const all = { app: [], file: [], view: [], window: [], help: [] } as Record<MenuName, MenuGroups>;
   for (const a of ACTIONS as readonly Action[]) {
@@ -109,7 +117,7 @@ export function menus(): Record<MenuName, MenuGroups> {
       id: a.id,
       title: a.title,
       description: a.description,
-      ...(shortcut && !leftToTerminal(a) ? { accelerator: shortcut } : {}),
+      ...(shortcut && !leftToFocus(a) ? { accelerator: shortcut } : {}),
     };
     (all[place.in][place.group] ??= []).push(item);
   }
@@ -131,11 +139,12 @@ export function recordKeys(on: boolean): Promise<void> {
   return updateMenu();
 }
 
-/** Update the menu each time the floating terminal gets or loses the keyboard. Returns how to stop. */
-export function followTerminalFocus(failed: (e: unknown) => void): () => void {
-  let had = terminalHasFocus();
+/** Update the menu each time the floating terminal or the assistant's box gets or loses the keyboard. Returns how to stop. */
+export function followFocus(failed: (e: unknown) => void): () => void {
+  const holder = () => (terminalHasFocus() ? "terminal" : assistantHasFocus() ? "assistant" : null);
+  let had = holder();
   const check = () => {
-    const has = terminalHasFocus();
+    const has = holder();
     if (has === had) return;
     had = has;
     void updateMenu().catch(failed);

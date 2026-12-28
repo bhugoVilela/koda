@@ -1,6 +1,6 @@
 # Plans
 
-A plan is one piece of work, such as a ticket, a feature or a refactor, kept in a tab of its own: a graph of its subtasks, the Claude conversations that plan and build them, and the live state of their PRs. ⌘T starts a plan. (Plans can be turned off in Settings › General.)
+A plan is one piece of work, such as a ticket, a feature or a refactor, kept in a tab of its own: a graph of its subtasks, the Claude conversations that plan and build them, and the live state of their PRs. ⌘N starts a plan. (Plans can be turned off in Settings › General.)
 
 The code and the data folder say "story" where the app says "plan": Claude Code files conversations by the folder they ran in, so renaming the folder would break resuming them.
 

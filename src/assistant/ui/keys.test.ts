@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 
-import { deletion, shellKey } from "./keys";
+import { shortcutFrom } from "../../lib/shortcuts";
+import { deletion, SHELL_SHORTCUTS, shellKey } from "./keys";
 
 const key = (over: object) => ({ key: "w", ctrlKey: true, metaKey: false, altKey: false, shiftKey: false, ...over });
 
@@ -31,6 +32,13 @@ describe("the shell's keys", () => {
     expect(shellKey(key({ key: "ArrowRight", shiftKey: true }))).toBe("select-right");
     expect(shellKey(key({ key: "ArrowLeft", ctrlKey: false, altKey: true }))).toBeNull();
     expect(shellKey(key({ key: "ArrowUp" }))).toBeNull();
+  });
+
+  test("are the same ones as shortcuts", () => {
+    const keys = [..."abcdefghijklmnopqrstuvwxyz", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"];
+    const all = keys.flatMap((k) => [false, true].map((shiftKey) => ({ ...key({ key: k, shiftKey }), code: k })));
+    const own = all.filter((e) => shellKey(e)).map(shortcutFrom);
+    expect(own.sort()).toEqual([...SHELL_SHORTCUTS].sort());
   });
 
   test("Ctrl-W deletes the word before the caret, and the whitespace after it first", () => {

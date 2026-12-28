@@ -43,15 +43,7 @@ import { SidePanel } from "./ui/SidePanel";
 import { BrowserTabPage, browserTabLabel } from "./ui/BrowserTab";
 import { SetupScreen } from "./ui/Setup";
 import { ShellTerminal } from "./ui/ShellTerminal";
-import {
-  followTerminalFocus,
-  handleKey,
-  handleMenu,
-  runAction,
-  tooltip,
-  updateMenu,
-  withShortcut,
-} from "./lib/runActions";
+import { followFocus, handleKey, handleMenu, runAction, tooltip, updateMenu, withShortcut } from "./lib/runActions";
 import { setupShows } from "./lib/setup";
 import { clipboardText, kodaBuildInfo, onMenu, type KodaBuildInfo } from "./lib/native";
 import { devBuildLabel } from "./lib/updates";
@@ -89,7 +81,7 @@ export default function App() {
   const shortcuts = useStore((s) => s.p.settings.shortcuts);
   useEffect(() => void updateMenu().catch(menuFailed), [shortcuts]);
   useEffect(() => {
-    const stopFollowing = followTerminalFocus(menuFailed);
+    const stopFollowing = followFocus(menuFailed);
     const off = onMenu(handleMenu);
     return () => {
       stopFollowing();

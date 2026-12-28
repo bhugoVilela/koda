@@ -52,6 +52,27 @@ describe("the user's shortcuts", () => {
     expect(withDefaults(left, jira)).toEqual({});
   });
 
+  it("keep what was saved before an action had a default", () => {
+    const leave = (choices: ShortcutChoices, id: string) => bindings(choices).get(id)!.leaveToTerminals;
+    // Its default now, or another: that one was Koda's in a terminal too, and still is.
+    expect(leave({ "next-claude-needing-you": { shortcut: "Ctrl+N" } }, "next-claude-needing-you")).toBe(true);
+    expect(leave({ "next-tab": { shortcut: "Ctrl+]" } }, "next-tab")).toBe(false);
+    expect(leave({ "jump-back": { shortcut: "Ctrl+Y" } }, "jump-back")).toBe(true);
+    const none = { "new-plan": { shortcut: null }, "show-board": { shortcut: "Cmd+R" } };
+    expect([of(none, byId("new-plan")), of(none, board), of(none, byId("reload-page"))]).toEqual([null, "Cmd+R", null]);
+  });
+
+  it("keep Leave to terminals as it's set, whatever the shortcut", () => {
+    const next = byId("next-tab");
+    const leave = (choices: ShortcutChoices) => bindings(choices).get(next.id)!.leaveToTerminals;
+    for (const shortcut of ["Ctrl+L", "Ctrl+]", null]) {
+      const given = withShortcutFor({}, next, shortcut);
+      expect(leave(given)).toBe(true);
+      expect(leave(withLeaveToTerminals(given, next, false))).toBe(false);
+      expect(withDefaults(withLeaveToTerminals(given, next, false), next)).toEqual({});
+    }
+  });
+
   it("are never two the same, nor one that doesn't read", () => {
     const odd = { "toggle-jira": { shortcut: "Cmd+Nope" }, "show-board": { shortcut: "Cmd+D" } };
     const twice = { ...odd, "show-my-prs": { shortcut: "Cmd+D" } };

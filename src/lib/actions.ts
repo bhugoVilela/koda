@@ -23,8 +23,8 @@ import {
   askGraph,
   cardImOn,
   closeInFront,
+  closeInTerminal,
   goToNextNeeding,
-  inTerminal,
   jiraShows,
   jumped,
   jumpTo,
@@ -68,15 +68,21 @@ interface Base {
   title: string;
   /** One line on what it does: the tooltip of its button and menu item, and in `koda app list`. */
   description: string;
-  /** Its place in the app menu: the menu, and the group in it (a separator goes between groups). */
+  /**
+   * Its place in the app menu: the menu, and the group in it (a separator goes between groups). One with a shortcut that
+   * has to work inside a web page needs a place: only the menu gets keys there.
+   */
   menu?: { in: "app" | "file" | "view" | "window" | "help"; group: number };
   /** Its shortcut unless the user chose another (see src/lib/shortcuts.ts for how it's written). */
   shortcut?: string;
   /**
    * With the focus in the floating terminal, the shortcut goes to the program there instead. Claudes in plans' drawers
    * never keep a shortcut of Koda's: a jump opens one, and the next jump has to work from there.
+   *
+   * "default-shortcut": only while it has its default one. These came without a shortcut once, so one the user gave
+   * them then is saved with nothing about terminals, and meant that Koda gets it.
    */
-  leaveToTerminals?: true;
+  leaveToTerminals?: true | "default-shortcut";
   /** Why `koda app run` can't run it: only the user does. */
   userOnly?: string;
   /** Why it can't be done now, if it can't; its shortcut then isn't taken from the page. */
@@ -198,12 +204,10 @@ export const ACTIONS = [
     title: "New Plan",
     description: "Plan a piece of work with Claude",
     menu: { in: "file", group: 0 },
-    shortcut: "Cmd+T",
+    shortcut: "Cmd+N",
     run: (_, by) => {
-      if (asked(by)) {
-        const off = plansOff();
-        if (off) throw new Error(off);
-      } else if (inTerminal("new-tab")) return;
+      const off = asked(by) && plansOff();
+      if (off) throw new Error(off);
       newPlan();
     },
   }),
@@ -330,7 +334,7 @@ export const ACTIONS = [
     shortcut: "Cmd+W",
     run: (_, by) => {
       // A Claude running in the terminal would end its own shell.
-      if (asked(by) || !inTerminal("close-tab")) closeInFront();
+      if (asked(by) || !closeInTerminal()) closeInFront();
     },
   }),
   action({
@@ -338,6 +342,8 @@ export const ACTIONS = [
     title: "Next Tab",
     description: "Go to the next tab, or the terminal's next tab while it's open",
     menu: { in: "view", group: 0 },
+    shortcut: "Ctrl+L",
+    leaveToTerminals: "default-shortcut",
     run: (_, by) => moved(stepTab(1), by, "There's no other tab to go to."),
   }),
   action({
@@ -345,6 +351,8 @@ export const ACTIONS = [
     title: "Previous Tab",
     description: "Go to the previous tab, or the terminal's previous tab while it's open",
     menu: { in: "view", group: 0 },
+    shortcut: "Ctrl+H",
+    leaveToTerminals: "default-shortcut",
     run: (_, by) => moved(stepTab(-1), by, "There's no other tab to go to."),
   }),
   action({
@@ -375,6 +383,8 @@ export const ACTIONS = [
     id: "new-terminal-tab",
     title: "New Terminal Tab",
     description: "Open a new tab in the terminal",
+    menu: { in: "view", group: 3 },
+    shortcut: "Cmd+T",
     run: () => void openTerminalTab(),
   }),
   action({
@@ -410,6 +420,9 @@ export const ACTIONS = [
     id: "next-claude-needing-you",
     title: "Next Claude Needing You",
     description: "Go to the next card whose Claude waits for you, stopped on an error or replied, in any open plan",
+    menu: { in: "view", group: 3 },
+    shortcut: "Ctrl+N",
+    leaveToTerminals: "default-shortcut",
     unavailable: plansOff,
     run: (_, by) => {
       const card = goToNextNeeding();
@@ -423,6 +436,8 @@ export const ACTIONS = [
     id: "show-planner",
     title: "Show the Planner",
     description: "Go to the Planner's card in the plan in front, and to its conversation if the drawer is open",
+    menu: { in: "view", group: 3 },
+    shortcut: "Ctrl+.",
     unavailable: noPlanInFront,
     run: () => showPlanner(planInFront()!),
   }),
@@ -437,6 +452,8 @@ export const ACTIONS = [
     id: "tidy-up",
     title: "Tidy Up",
     description: "Fix the spacing in the graph of the plan in front, keeping the order of its cards and areas",
+    menu: { in: "view", group: 3 },
+    shortcut: "Cmd+F",
     unavailable: noPlanInFront,
     run: (_, by) => askGraphInFront("tidy", by),
   }),
@@ -521,6 +538,8 @@ export const ACTIONS = [
     id: "reload-page",
     title: "Reload Page",
     description: "Load the web page in front again",
+    menu: { in: "view", group: 3 },
+    shortcut: "Cmd+R",
     run: (_, by) => moved(reloadPage(), by, "No web page is in front."),
   }),
 

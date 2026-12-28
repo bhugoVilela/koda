@@ -4,7 +4,7 @@
 
 Everything Koda can do from any screen, and the shortcuts it comes with. **Help › Keyboard Shortcuts** shows this list in the app with your own shortcuts; change them, or give one to an action without, in **Settings › Shortcuts**.
 
-While the floating terminal has the keyboard, ⌃O, ⌃I, ⌃P go to the program in it instead. "In a terminal" in Settings › Shortcuts sets that for each action.
+While the floating terminal has the keyboard, ⌃L, ⌃H, ⌃N, ⌃O, ⌃I, ⌃P go to the program in it instead. "In a terminal" in Settings › Shortcuts sets that for each action.
 
 ## Actions
 
@@ -18,7 +18,7 @@ While the floating terminal has the keyboard, ⌃O, ⌃I, ⌃P go to the program
 
 | Action | What it does | Shortcut |
 | --- | --- | --- |
-| New Plan | Plan a piece of work with Claude | ⌘T |
+| New Plan | Plan a piece of work with Claude | ⌘N |
 | Open Location | Type an address or a search to open, or edit the address of the web page in front | ⌘L |
 
 ### View menu
@@ -26,15 +26,20 @@ While the floating terminal has the keyboard, ⌃O, ⌃I, ⌃P go to the program
 | Action | What it does | Shortcut |
 | --- | --- | --- |
 | Close Side Panel or Tab | Close the web page or side panel in front, or else the tab | ⌘W |
-| Next Tab | Go to the next tab, or the terminal's next tab while it's open |  |
-| Previous Tab | Go to the previous tab, or the terminal's previous tab while it's open |  |
+| Next Tab | Go to the next tab, or the terminal's next tab while it's open | ⌃L |
+| Previous Tab | Go to the previous tab, or the terminal's previous tab while it's open | ⌃H |
 | Show or Hide Jira | Show or hide Jira in the side panel, where you left it | ⌘J |
 | Show or Hide Terminal | Show or hide the terminal: your shell, over any page | ⌃\ |
+| New Terminal Tab | Open a new tab in the terminal | ⌘T |
+| Next Claude Needing You | Go to the next card whose Claude waits for you, stopped on an error or replied, in any open plan | ⌃N |
+| Show the Planner | Go to the Planner's card in the plan in front, and to its conversation if the drawer is open | ⌃. |
+| Tidy Up | Fix the spacing in the graph of the plan in front, keeping the order of its cards and areas | ⌘F |
 | Show or Hide Assistant | Ask the assistant, or tell it what to do | ⌘K |
 | Assistant: Start Fresh | Start a new conversation with the assistant | ⇧⌘K |
 | Back to Card | Go back to the card you were on before, in any plan | ⌃O |
 | Forward to Card | Go forward again to the card you came back from | ⌃I |
 | Previous Card, or Back Again | Switch between this card and the one before it | ⌃P |
+| Reload Page | Load the web page in front again | ⌘R |
 
 ### Window menu
 
@@ -55,18 +60,13 @@ While the floating terminal has the keyboard, ⌃O, ⌃I, ⌃P go to the program
 | Add PRs | Add PRs by link and review them |  |
 | Board | PRs waiting on your review |  |
 | My PRs | Your own open PRs, by repo and stack |  |
-| New Terminal Tab | Open a new tab in the terminal |  |
 | Show or Hide the Plan's Claude | Show or hide the Claude drawer of the plan in front | ⌘B |
 | Show or Hide Subtask Details | Show or hide the page of the subtask whose Claude is in the drawer, or else of the selected card |  |
-| Next Claude Needing You | Go to the next card whose Claude waits for you, stopped on an error or replied, in any open plan |  |
-| Show the Planner | Go to the Planner's card in the plan in front, and to its conversation if the drawer is open |  |
 | Fit the Graph | Zoom the graph of the plan in front so all its cards are in view |  |
-| Tidy Up | Fix the spacing in the graph of the plan in front, keeping the order of its cards and areas |  |
 | Show or Hide Ignored PRs | Show or hide the PRs you ignored, under the Board |  |
 | Check GitHub Now | Check GitHub for changes to your PRs now |  |
 | Page Back | Go back a page in the web page or side panel in front |  |
 | Page Forward | Go forward a page in the web page in front |  |
-| Reload Page | Load the web page in front again |  |
 
 ## What the assistant can do
 

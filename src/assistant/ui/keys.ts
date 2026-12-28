@@ -20,6 +20,17 @@ export function shellKey(e: Key): ShellKey | null {
   return key === "w" ? "word" : key === "u" ? "line" : key === "l" ? "clear" : null;
 }
 
+/** The same keys as shortcuts are written (src/lib/shortcuts.ts): Koda's own leave them to the box while it has the focus. */
+export const SHELL_SHORTCUTS: readonly string[] = [
+  "Ctrl+W",
+  "Ctrl+U",
+  "Ctrl+L",
+  "Ctrl+Left",
+  "Ctrl+Right",
+  "Ctrl+Shift+Left",
+  "Ctrl+Shift+Right",
+];
+
 /**
  * What Ctrl-W ("word") or Ctrl-U ("line") deletes, as a range of `text`; null
  * when there's nothing to. A selection is deleted as it is. A word is what's

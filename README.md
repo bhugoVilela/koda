@@ -60,7 +60,7 @@ Optional: change keyboard shortcuts in Settings › Shortcuts (Help › Keyboard
 
 ## Using it
 
-- **Plans** (⌘T) hold a piece of work: a planner Claude talks it through with you and writes each subtask's spec; a Claude per subtask builds it in its own folder; the graph shows their status and their PRs' live state. Claudes keep plans up to date with the `koda` CLI (`koda help` lists what it does), and any Claude, in Koda or a terminal, can be asked to "make a Koda plan for this". A plan can carry a Jira ticket key, but Jira is optional. More in [docs/plans.md](docs/plans.md).
+- **Plans** (⌘N) hold a piece of work: a planner Claude talks it through with you and writes each subtask's spec; a Claude per subtask builds it in its own folder; the graph shows their status and their PRs' live state. Claudes keep plans up to date with the `koda` CLI (`koda help` lists what it does), and any Claude, in Koda or a terminal, can be asked to "make a Koda plan for this". A plan can carry a Jira ticket key, but Jira is optional. More in [docs/plans.md](docs/plans.md).
 - **The assistant** (⌘K, over any screen) is a Claude outside every plan: ask it what's waiting for you or what you decided last week, or have it do something in Koda or pass a message to a planner.
 - **The Board** lists PRs requested of you, in columns: Unblock someone, No rush, Likely ready, Waiting on author. It checks GitHub every couple of minutes.
 - **Review** runs a quick review; **Deep review** a slower, more thorough one. When it's done, the review page shows Claude's findings beside the diff: edit, drop or keep each one, then Comment or Approve. Either can be undone for a few seconds.

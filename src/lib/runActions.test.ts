@@ -7,8 +7,10 @@ vi.mock("./native", async (original) => ({
 vi.mock("./views", async (original) => ({
   ...(await original<typeof import("./views")>()),
   terminalHasFocus: vi.fn(() => false),
-  inTerminal: vi.fn(() => false),
+  assistantHasFocus: vi.fn(() => false),
+  closeInTerminal: vi.fn(() => false),
   toggleTerminal: vi.fn(),
+  openTerminalTab: vi.fn(),
   jumpTo: vi.fn(() => true),
   closeInFront: vi.fn(),
 }));
@@ -30,7 +32,15 @@ import { isShortcut } from "./shortcuts";
 import { menuSet } from "./native";
 import { saveSetting } from "./settingsList";
 import { getState, setPersisted, setRuntime } from "./store";
-import { closeInFront, inTerminal, jumpTo, terminalHasFocus, toggleTerminal } from "./views";
+import {
+  assistantHasFocus,
+  closeInFront,
+  closeInTerminal,
+  jumpTo,
+  openTerminalTab,
+  terminalHasFocus,
+  toggleTerminal,
+} from "./views";
 
 vi.stubGlobal("window", { setTimeout: () => 0, clearTimeout: () => undefined });
 
@@ -53,7 +63,8 @@ const cli = { from: "cli" } as const;
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(terminalHasFocus).mockReturnValue(false);
-  vi.mocked(inTerminal).mockReturnValue(false);
+  vi.mocked(assistantHasFocus).mockReturnValue(false);
+  vi.mocked(closeInTerminal).mockReturnValue(false);
   setRuntime((r) => ({ ...r, activeTab: "board", terminal: CLOSED_TERMINAL }));
 });
 
@@ -71,23 +82,30 @@ describe("the list", () => {
     }
   });
 
-  it("puts in the menu what was there before, in its order", () => {
+  it("puts in the menu, in its order, everything with a shortcut that has to work in a web page", () => {
     const shown = Object.values(menus()).map((groups) =>
       groups.map((g) => g.map((i) => `${i.title} ${i.accelerator}`)),
     );
     expect(shown).toEqual([
       [["Settings… Cmd+,"]],
-      [["New Plan Cmd+T", "Open Location… Cmd+L"]],
+      [["New Plan Cmd+N", "Open Location… Cmd+L"]],
       [
         [
           "Close Side Panel or Tab Cmd+W",
-          "Next Tab undefined",
-          "Previous Tab undefined",
+          "Next Tab Ctrl+L",
+          "Previous Tab Ctrl+H",
           "Show or Hide Jira Cmd+J",
           "Show or Hide Terminal Ctrl+\\",
         ],
         ["Show or Hide Assistant Cmd+K", "Assistant: Start Fresh Shift+Cmd+K"],
         ["Back to Card Ctrl+O", "Forward to Card Ctrl+I", "Previous Card, or Back Again Ctrl+P"],
+        [
+          "New Terminal Tab Cmd+T",
+          "Next Claude Needing You Ctrl+N",
+          "Show the Planner Ctrl+.",
+          "Tidy Up Cmd+F",
+          "Reload Page Cmd+R",
+        ],
       ],
       [["Close Window Shift+Cmd+W"]],
       [["Keyboard Shortcuts Cmd+/"]],
@@ -125,6 +143,28 @@ describe("keys", () => {
     vi.mocked(terminalHasFocus).mockReturnValue(true);
     expect(handleKey(ctrlBackslash)).toBe(true);
     expect(toggleTerminal).toHaveBeenCalledTimes(1);
+  });
+
+  it("opens a terminal tab with ⌘T, in the terminal too", () => {
+    vi.mocked(terminalHasFocus).mockReturnValue(true);
+    expect(handleKey(press("t", "KeyT", { metaKey: true }))).toBe(true);
+    expect(openTerminalTab).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves the assistant's editing keys to its box, whatever they're for, and takes the others there", () => {
+    const next = () =>
+      menus()
+        .view.flat()
+        .find((i) => i.id === "next-tab")?.accelerator;
+    const ctrlL = press("l", "KeyL", { ctrlKey: true });
+    vi.mocked(assistantHasFocus).mockReturnValue(true);
+    expect([handleKey(ctrlL), next()]).toEqual([false, undefined]);
+    expect(handleKey(ctrlO)).toBe(true);
+    saveSetting("shortcuts", { "next-tab": { shortcut: "Ctrl+]" } });
+    expect(next()).toBe("Ctrl+]");
+    saveSetting("shortcuts", {});
+    vi.mocked(assistantHasFocus).mockReturnValue(false);
+    expect([handleKey(ctrlL), next()]).toEqual([true, "Ctrl+L"]);
   });
 
   it("drops the menu's echo of a key the page handled", () => {
@@ -169,7 +209,7 @@ describe("the user's shortcuts", () => {
   it("put an action without a menu item in the menu, so it works in web pages too", () => {
     expect(view().join()).not.toMatch("page-back");
     saveSetting("shortcuts", { "page-back": { shortcut: "Cmd+[" } });
-    expect(view().at(-1)).toBe("page-back Cmd+[");
+    expect(view()).toContain("page-back Cmd+[");
   });
 
   it("run nothing while one is recorded", async () => {
@@ -233,12 +273,17 @@ describe("next and previous tab", () => {
     expect(tab()).toBe("board");
   });
 
-  it("have no shortcut until given one, which the terminal's program doesn't get", () => {
+  it("leave their own shortcuts to the terminal's program, but not one given to them", () => {
     const key = press("]", "BracketRight", { ctrlKey: true });
-    expect(handleKey(key)).toBe(false);
+    const ctrlL = press("l", "KeyL", { ctrlKey: true });
+    expect(handleKey(ctrlL)).toBe(true);
+    expect(tab()).toBe("mine");
     saveSetting("shortcuts", { "next-tab": { shortcut: "Ctrl+]" } });
     vi.mocked(terminalHasFocus).mockReturnValue(true);
     setRuntime((r) => ({ ...r, terminal: { ...r.terminal, open: true } }));
+    saveSetting("shortcuts", {});
+    expect(handleKey(ctrlL)).toBe(false);
+    saveSetting("shortcuts", { "next-tab": { shortcut: "Ctrl+]" } });
     expect(handleKey(key)).toBe(true);
     expect(terminalTab()).toBe("shell-2");
     saveSetting("shortcuts", {});
@@ -265,12 +310,12 @@ describe("koda app", () => {
   });
 
   it("never closes a terminal tab, which would end the Claude asking", async () => {
-    vi.mocked(inTerminal).mockReturnValue(true);
+    vi.mocked(closeInTerminal).mockReturnValue(true);
     await runAsked("close-panel-or-tab", [], cli);
     expect(closeInFront).toHaveBeenCalledTimes(1);
-    expect(inTerminal).not.toHaveBeenCalled();
+    expect(closeInTerminal).not.toHaveBeenCalled();
     handleMenu("close-panel-or-tab");
-    expect(inTerminal).toHaveBeenCalledWith("close-tab");
+    expect(closeInTerminal).toHaveBeenCalledTimes(1);
     expect(closeInFront).toHaveBeenCalledTimes(1);
   });
 

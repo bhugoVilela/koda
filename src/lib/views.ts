@@ -206,7 +206,7 @@ export function toggleJira() {
   else pushPanel({ kind: "jira" });
 }
 
-/** ⌘T: a plan, or why there can't be one. */
+/** ⌘N: a plan, or why there can't be one. */
 export function newPlan() {
   if (getState().p.settings.plansTab) void createStory();
   else
@@ -217,15 +217,14 @@ export function newPlan() {
 }
 
 /**
- * ⌘T and ⌘W while the floating terminal has the focus are its own, as in iTerm: a new tab, and closing this one (while
- * a tab's name is being typed, ⌘W ends that, as Escape does, and keeps the tab and its shell). False when it hasn't.
+ * ⌘W while the floating terminal has the focus is its own, as in iTerm: it closes the terminal's tab (while a tab's name
+ * is being typed, it ends that, as Escape does, and keeps the tab and its shell). False when it hasn't.
  */
-export function inTerminal(does: "new-tab" | "close-tab"): boolean {
+export function closeInTerminal(): boolean {
   if (!terminalHasFocus()) return false;
   const focused = document.activeElement;
   const { active } = getState().r.terminal;
-  if (does === "new-tab") openTerminalTab();
-  else if (focused?.classList.contains(TAB_NAME_INPUT)) focused.dispatchEvent(new Event(CANCEL_RENAME));
+  if (focused?.classList.contains(TAB_NAME_INPUT)) focused.dispatchEvent(new Event(CANCEL_RENAME));
   else if (active) closeTerminalTab(active);
   return true;
 }
@@ -242,6 +241,12 @@ export function toggleTerminal() {
 export function terminalHasFocus() {
   if (!getState().r.terminal.open || !document.hasFocus()) return false;
   return !!document.activeElement?.closest(".shell-terminal");
+}
+
+/** Whether the keyboard is in the assistant's box: this page has the focus, and it's on the box. */
+export function assistantHasFocus() {
+  if (!isAssistantOpen() || !document.hasFocus()) return false;
+  return !!document.activeElement?.matches(".asst-field textarea");
 }
 
 // Tab ids count up from the page's load time, so they follow any tab a page before a reload opened.
