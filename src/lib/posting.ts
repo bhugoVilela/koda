@@ -1,6 +1,8 @@
 /** Comment drafts and posting a review (Comment / Approve), through the Undo window. */
 
 import { sinceReviewOf, stillCurrent } from "./checks";
+import { BODY_SEPARATOR, commentStanding } from "./commentChecks";
+import { classify } from "./classify";
 import { FEEDBACK_FILE } from "./feedback";
 import { compareFiles, postReview, type ReviewComment } from "./github";
 import { storeAppend } from "./native";
@@ -9,7 +11,7 @@ import { poll } from "./polling";
 import { removeWorktree } from "./repos";
 import { BOARD_TAB, getState, type PanelItem, setPersisted, setRuntime, type Tab, tabId, toast } from "./store";
 import { commentableLines } from "./text";
-import type { Finding, PrKey, PrSnapshot, Round } from "./types";
+import type { Finding, PersistedState, PrKey, PrSnapshot, Round } from "./types";
 import { blobUrl, openReviewInPanel } from "./views";
 
 // --- drafts and posting --------------------------------------------------
@@ -48,6 +50,33 @@ function closeViewsOf(pr: PrSnapshot) {
 export function approve(key: PrKey) {
   const pr = getState().p.prs[key];
   return !!pr && post(key, "APPROVE", "", { approveOnly: { commitId: pr.headSha } });
+}
+
+/** How my comments on a PR stand, from what the app has now: the card's words, and whether it suggests Approve. */
+export function standingOf(p: PersistedState, pr: PrSnapshot, round: Round | undefined) {
+  const me = p.viewer ?? "";
+  const { column } = classify(pr, me, {
+    ignoredAt: p.ignored[pr.key],
+    noRush: p.noRush?.[pr.key],
+    manual: p.manual.includes(pr.key),
+    pushChecks: p.pushChecks?.[pr.key],
+  });
+  return commentStanding(pr, round, {
+    me,
+    column,
+    posted: p.posted[pr.key],
+    skippedLogged: p.skippedLogged[pr.key],
+    since: sinceReviewOf(pr, round, p.sinceReview[pr.key]),
+    pushChecks: p.pushChecks?.[pr.key],
+  });
+}
+
+/** Approve as the card suggests, at the commit that was checked: nothing when that no longer holds. */
+export function approveSuggested(key: PrKey) {
+  const { p, r } = getState();
+  const pr = p.prs[key];
+  const commitId = pr && standingOf(p, pr, r.latest[key])?.approve;
+  return !!commitId && post(key, "APPROVE", "", { approveOnly: { commitId } });
 }
 
 /**
@@ -159,7 +188,7 @@ export function post(
       await postReview(pr.owner, pr.repo, pr.number, {
         commitId,
         event,
-        body: bodyParts.join("\n\n---\n\n"),
+        body: bodyParts.join(BODY_SEPARATOR),
         comments: inline,
       });
     } catch (e) {

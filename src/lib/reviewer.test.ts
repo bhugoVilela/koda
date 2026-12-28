@@ -10,7 +10,7 @@ vi.mock("./native", () => ({
   findClone: vi.fn(),
   storeDir: vi.fn(),
 }));
-const { followUpPrompt, formatDiscussion } = await import("./reviewer");
+const { followUpPrompt, formatDiscussion, keepIdsApart } = await import("./reviewer");
 
 const human = (login: string) => ({ login, isBot: false });
 const bot = (login: string) => ({ login, isBot: true });
@@ -103,5 +103,18 @@ describe("followUpPrompt", () => {
         null,
       ),
     ).not.toContain("dismissed");
+  });
+});
+
+describe("keepIdsApart", () => {
+  const f = (id: string, status: Finding["status"]) => ({ id, status }) as Finding;
+  it("renames a new finding that takes a used id, and keeps one the last round left open", () => {
+    const previous = { result: { findings: [f("F1", "fixed"), f("F2", "new")] } } as unknown as Round;
+    const now = [f("F1", "new"), f("F2", "new"), f("F3", "new")];
+    expect(keepIdsApart(now, previous, ["F1", "F2"]).map((x) => [x.id, x.status])).toEqual([
+      ["F4", "new"],
+      ["F2", "still_open"],
+      ["F3", "new"],
+    ]);
   });
 });

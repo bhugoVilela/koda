@@ -1,7 +1,8 @@
 import { cancelClaude, rulesFor, runClaude } from "./claude";
+import { commentsPrompt, commentsSchema, judged, myComments, OUTCOME_LABEL } from "./commentChecks";
 import type { Discussion } from "./github";
 import { baseRef } from "./repos";
-import type { ModelChoice, PrSnapshot, ReviewMode, ReviewResult, Round, RoundMeta } from "./types";
+import type { Finding, ModelChoice, PrSnapshot, ReviewMode, ReviewResult, Round, RoundMeta } from "./types";
 
 export const REVIEW_SCHEMA = {
   type: "object",
@@ -75,6 +76,13 @@ export interface RunReviewInput {
   previous: Round | null;
   /** For a follow-up: the author's changes since the previous round, base-branch changes left out. */
   sinceDiff: string | null;
+  /** For a follow-up: the author changed no code since the previous round, but answered comments. */
+  sameCode: boolean;
+  me: string;
+  /** I left comments on the PR, as far as the Board knows. */
+  commented: boolean;
+  /** Finding ids earlier rounds used. */
+  usedIds: string[];
   extraInstructions: string;
   commentInstructions: string;
   /** Run it like any other Claude, rather than reading only. */
@@ -156,6 +164,7 @@ export function followUpPrompt(
   discussion: Discussion | null,
   previous: Round,
   sinceDiff: string | null,
+  sameCode = false,
 ) {
   // Dismissed in the review's conversation: gone. Changed ones go as they now are.
   const prior = previous.result.findings
@@ -181,13 +190,15 @@ ${JSON.stringify(dismissed, null, 1)}`
 
 This is a follow-up review (round ${previous.meta.round + 1}). The previous round reviewed commit ${previous.meta.sha}.
 ${
-  sinceDiff
-    ? `These are the author's changes since then. Changes merged in from \`${pr.baseRef}\` are left out, so don't review those:
+  sameCode
+    ? `The author has changed no code since then, but has replied: read what they say in the discussion above. Don't review the code again.`
+    : sinceDiff
+      ? `These are the author's changes since then. Changes merged in from \`${pr.baseRef}\` are left out, so don't review those:
 <changes-since-previous-round>
 ${sinceDiff}
 </changes-since-previous-round>
 Focus on these changes; read the surrounding code as needed.`
-    : `Focus on what changed since then: \`git diff ${previous.meta.sha}..HEAD\` (if that commit is gone after a force-push, compare against the whole PR). Ignore changes that came from merging \`${pr.baseRef}\`.`
+      : `Focus on what changed since then: \`git diff ${previous.meta.sha}..HEAD\` (if that commit is gone after a force-push, compare against the whole PR). Ignore changes that came from merging \`${pr.baseRef}\`.`
 }
 Also read the replies in the discussion above: an author's answer can settle a finding without a code change.
 
@@ -253,14 +264,20 @@ export async function runReview(input: RunReviewInput): Promise<Round> {
     input.commentInstructions,
     input.fullAccess,
   );
-  const prompt = input.previous
-    ? followUpPrompt(pr, input.body, input.discussion, input.previous, input.sinceDiff)
-    : firstPrompt(pr, input.body, input.discussion);
-  const run = await runClaude<ReviewResult>({
+  // What I asked for on GitHub, for the reviewer to say what became of each. Null: couldn't all be read.
+  const { discussion } = input;
+  const mine = discussion && !discussion.cut ? myComments(discussion, input.me) : null;
+  const ask = !!mine?.length && input.me.toLowerCase() !== pr.author.login.toLowerCase();
+  const prompt =
+    (input.previous
+      ? followUpPrompt(pr, input.body, discussion, input.previous, input.sinceDiff, input.sameCode)
+      : firstPrompt(pr, input.body, discussion)) +
+    (ask ? commentsPrompt(mine, input.previous?.result.comments ?? [], input.me) : "");
+  const run = await runClaude<ReviewResult & { comments?: unknown }>({
     jobId: jobId(pr.key),
     prompt,
     system: system.text,
-    schema: REVIEW_SCHEMA,
+    schema: ask ? commentsSchema(REVIEW_SCHEMA) : REVIEW_SCHEMA,
     choice,
     cwd: worktree,
     fullAccess: input.fullAccess,
@@ -277,10 +294,16 @@ export async function runReview(input: RunReviewInput): Promise<Round> {
     durationMs: run.durationMs,
     turns: run.turns,
     finishedAt: new Date().toISOString(),
+    readUpTo: discussion?.upTo ?? null,
     rulesRead: system.rulesRead,
     worktree,
   };
-  return { meta, result: normalize(run.output) };
+  const { comments: said, ...output } = run.output;
+  const result = normalize(output);
+  result.findings = keepIdsApart(result.findings, input.previous, input.usedIds);
+  if (ask) result.comments = judged(mine, said, pr.headSha);
+  else if (!mine && input.commented) result.comments = null;
+  return { meta, result };
 }
 
 function normalize(r: ReviewResult): ReviewResult {
@@ -290,6 +313,29 @@ function normalize(r: ReviewResult): ReviewResult {
     questions: r.questions ?? [],
     findings: (r.findings ?? []).map((f, i) => ({ ...f, id: f.id || `F${i + 1}`, status: f.status ?? "new" })),
   };
+}
+
+/**
+ * A new finding never takes an id used before: what I posted or left out is
+ * kept by id, so it would count as decided. One the previous round left open
+ * isn't new, whatever the reviewer calls it.
+ */
+export function keepIdsApart(findings: Finding[], previous: Round | null, usedIds: string[]): Finding[] {
+  const open = new Set(
+    (previous?.result.findings ?? [])
+      .filter((f) => f.status !== "fixed" && !f.conversation?.dismissed)
+      .map((f) => f.id),
+  );
+  const taken = new Set([...usedIds, ...findings.map((f) => f.id)]);
+  const used = new Set(usedIds);
+  let n = 1;
+  return findings.map((f) => {
+    if (f.status !== "new" || !used.has(f.id)) return f;
+    if (open.has(f.id)) return { ...f, status: "still_open" };
+    while (taken.has(`F${n}`)) n++;
+    taken.add(`F${n}`);
+    return { ...f, id: `F${n}` };
+  });
 }
 
 export function rundown(pr: PrSnapshot, round: Round): string {
@@ -311,6 +357,10 @@ export function rundown(pr: PrSnapshot, round: Round): string {
       (f) => `- **[${f.severity}] ${f.title}** (\`${f.file ?? ""}${f.line ? `:${f.line}` : ""}\`)\n  ${f.explanation}`,
     ),
   ];
+  if (r.comments?.length) {
+    lines.push("", "## Your comments");
+    lines.push(...r.comments.map((c) => `- ${OUTCOME_LABEL[c.outcome]}: ${c.where ?? c.text} ${c.note}`.trimEnd()));
+  }
   if (r.questions.length) lines.push("", "## Questions", ...r.questions.map((q) => `- ${q}`));
   return lines.join("\n");
 }

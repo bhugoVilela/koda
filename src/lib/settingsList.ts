@@ -165,7 +165,7 @@ export const SETTINGS: readonly SettingEntry[] = [
   onOff(
     "follow-up-automatically",
     "autoFollowUp",
-    "Quick-review what changed when your review is requested again and the author changed code",
+    "Quick-review what's new when the author pushes code, answers your comments or asks for your review again, and say on the card whether your comments were fixed",
   ),
   {
     id: "code-folder",

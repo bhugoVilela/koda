@@ -126,9 +126,47 @@ export function isApproved(pr: PrSnapshot, me: string): boolean {
   return pr.opinions.some((r) => r.state === "APPROVED" && isHuman(r.author) && !same(r.author.login, me));
 }
 
+const mineIn = (t: ReviewThread, me: string) =>
+  (!!t.starter && same(t.starter.login, me)) || t.comments.some((c) => same(c.author.login, me));
+
+/** I left comments on someone's PR: on its lines, in a review's own text, or in the conversation. */
+export const iCommented = (pr: PrSnapshot, me: string) =>
+  !same(pr.author.login, me) && (!!pr.saidOutsideDiff || (pr.threads ?? []).some((t) => mineIn(t, me)));
+
 /**
- * How the author answered my latest review, oldest first: replies in threads
- * I commented in (the author's own, not a coworker's) and a push after it.
+ * When the author answered my comments after `since`: in threads I commented
+ * in, where they spoke last, and in the conversation when I said something
+ * outside the diff, since that's where answers to it go.
+ */
+export function repliesSince(pr: PrSnapshot, me: string, since: string | null): string[] {
+  const after = (at: string) => !since || Date.parse(at) > Date.parse(since);
+  const out: string[] = [];
+  for (const t of pr.threads ?? []) {
+    if (!mineIn(t, me)) continue;
+    const last = latestHuman(t);
+    if (last && same(last.author.login, pr.author.login) && after(last.createdAt)) out.push(last.createdAt);
+  }
+  if (pr.saidOutsideDiff) {
+    for (const c of pr.conversation ?? []) {
+      if (isHuman(c.author) && same(c.author.login, pr.author.login) && after(c.createdAt)) out.push(c.createdAt);
+    }
+  }
+  return out;
+}
+
+/** When I last said something on the PR: a review, or a comment anywhere. */
+export function mySaidAt(pr: PrSnapshot, me: string): string | null {
+  const times = [
+    pr.myLatestReview?.submittedAt,
+    ...(pr.threads ?? []).flatMap((t) => t.comments.filter((c) => same(c.author.login, me)).map((c) => c.createdAt)),
+    ...(pr.conversation ?? []).filter((c) => same(c.author.login, me)).map((c) => c.createdAt),
+  ].filter((t): t is string => !!t);
+  return times.sort((a, b) => Date.parse(a) - Date.parse(b)).at(-1) ?? null;
+}
+
+/**
+ * How the author answered my latest review, oldest first: their replies to me
+ * (the author's own, not a coworker's) and a push after it.
  */
 function answersToMe(
   pr: PrSnapshot,
@@ -136,15 +174,7 @@ function answersToMe(
   since: string,
   checks?: Record<string, PushCheck>,
 ): { what: string; at: string }[] {
-  const out: { what: string; at: string }[] = [];
-  for (const t of pr.threads ?? []) {
-    const humans = t.comments.filter((c) => isHuman(c.author));
-    if (!humans.some((c) => same(c.author.login, me))) continue;
-    const last = humans.at(-1);
-    if (last && same(last.author.login, pr.author.login) && last.createdAt > since) {
-      out.push({ what: "Author replied", at: last.createdAt });
-    }
-  }
+  const out = repliesSince(pr, me, since).map((at) => ({ what: "Author replied", at }));
   if (pushedSince(pr, since, pr.myLatestReview?.commitSha, checks)) {
     out.push({ what: "New commits since your review", at: pr.headCommitAt! });
   }
@@ -311,6 +341,8 @@ export type PrEvent =
   | { kind: "requested"; key: PrKey }
   | { kind: "reRequested"; key: PrKey }
   | { kind: "newCommits"; key: PrKey; from: string; to: string }
+  /** I left comments, and the author pushed or answered since the last check. */
+  | { kind: "authorBack"; key: PrKey }
   /** Moved to Likely ready, other than by a re-request (which has its own event). */
   | { kind: "ready"; key: PrKey; reason: string | null }
   | { kind: "gone"; key: PrKey };
@@ -319,6 +351,7 @@ export type PrEvent =
 export function diffSnapshots(
   prev: Map<PrKey, { pr: PrSnapshot; c: Classified }>,
   next: Map<PrKey, { pr: PrSnapshot; c: Classified }>,
+  me: string,
 ): PrEvent[] {
   const events: PrEvent[] = [];
   for (const [key, n] of next) {
@@ -340,6 +373,10 @@ export function diffSnapshots(
     }
     if (p && p.pr.headSha !== n.pr.headSha)
       events.push({ kind: "newCommits", key, from: p.pr.headSha, to: n.pr.headSha });
+    if (p && iCommented(n.pr, me)) {
+      const lastReply = (pr: PrSnapshot) => Math.max(0, ...repliesSince(pr, me, null).map((t) => Date.parse(t)));
+      if (p.pr.headSha !== n.pr.headSha || lastReply(n.pr) > lastReply(p.pr)) events.push({ kind: "authorBack", key });
+    }
     const reRequest = events.some((e) => e.key === key && (e.kind === "reRequested" || e.kind === "requested"));
     if (p && p.c.column !== "ready" && n.c.column === "ready" && !reRequest) {
       events.push({ kind: "ready", key, reason: n.c.reason });

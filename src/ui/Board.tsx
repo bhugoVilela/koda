@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import {
   approve,
+  approveSuggested,
   backToUnblock,
   cancel,
   classifyAll,
@@ -14,12 +15,14 @@ import {
   openReviewInPanel,
   reapprove,
   sinceReviewOf,
+  standingOf,
   stillCurrent,
   removeManual,
   startReview,
   stopIgnoring,
 } from "../lib/app";
 import { byWaitingSince } from "../lib/classify";
+import { toCheck } from "../lib/commentChecks";
 import { BOARD_TAB, getState, setRuntime, useStore } from "../lib/store";
 import { panelHasPage, useCardKeys, useScrollIntoView } from "./cardKeys";
 import { shortSha, timeAgo } from "../lib/text";
@@ -76,8 +79,9 @@ const COLUMNS: ColumnInfo[] = [
     id: "ready",
     title: "Likely ready",
     about: [
-      "You've reviewed, and the author answered: they replied in your threads, pushed new commits, or requested your review again. These are likely ready to approve.",
+      "You've reviewed, and the author answered: they replied to your comments (in a thread, or in the conversation when yours was outside the diff), pushed new commits, or requested your review again. These are likely ready to approve.",
       "Only the author's own replies count, not a coworker's. If a coworker asks for changes after the author answered you, the PR moves to No rush: there's more work first.",
+      "After a follow-up review, a card says what became of your comments, and suggests Approve when each one led to a code change.",
     ],
     sort: "Longest waiting first: since the author first answered you.",
   },
@@ -85,7 +89,7 @@ const COLUMNS: ColumnInfo[] = [
     id: "waiting",
     title: "Waiting on author",
     about: [
-      "You've reviewed and the author hasn't answered yet: no reply in your threads, no new commits, no new request.",
+      "You've reviewed and the author hasn't answered yet: no reply to your comments, no new commits, no new request.",
       "Nothing to do here. A PR leaves when the author answers you, or when it's merged or closed.",
     ],
     sort: "Longest waiting first: since your review.",
@@ -125,6 +129,9 @@ export function Board() {
   const showIgnored = useStore((s) => s.r.showIgnored);
   const reapprovals = useStore((s) => s.p.reapproval);
   const owners = usePrOwners();
+  // For `quick` below, which reads the rounds and checks from the store.
+  useStore((s) => s.r.latest);
+  useStore((s) => s.p.sinceReview);
 
   const entries = useMemo(
     () => [...classifyAll(prs).values()].filter((e) => e.c.group !== "hidden"),
@@ -135,10 +142,12 @@ export function Board() {
   const ignoredEntries = entries.filter((e) => e.c.group === "ignored");
   const active = useStore((s) => s.r.activeTab === BOARD_TAB && !panelHasPage(s.r));
 
-  // PRs I can re-approve in one click are the quickest unblocks: they go first.
+  // PRs I can approve in one click, again or as suggested, are the quickest unblocks: they go first.
   const quick = (e: { pr: PrSnapshot }) => {
     const check = currentReapproval(e.pr, reapprovals[e.pr.key]);
-    return check && canReapprove(e.pr, check) ? 0 : 1;
+    if (check && canReapprove(e.pr, check)) return 0;
+    const { p, r } = getState();
+    return standingOf(p, e.pr, r.latest[e.pr.key])?.approve ? 0 : 1;
   };
   const columns = COLUMNS.map((col) =>
     entries
@@ -205,7 +214,7 @@ export function Board() {
   );
 }
 
-type Lead = "reapprove" | "since" | "open" | "review" | null;
+type Lead = "reapprove" | "approve" | "since" | "open" | "review" | null;
 
 /** How urgent the wait looks: amber after a day, red after two, where it's my move. */
 function ageTone(c: Classified) {
@@ -254,6 +263,9 @@ function Card({
   const reLabel = reapproval && c.list === "toReview" ? reapprovalLabel(reapproval) : null;
   const oneClick = !!reLabel && !!reapproval && canReapprove(pr, reapproval);
   const posting = useStore((s) => !!s.r.posting[`review:${pr.key}`]);
+  const p = useStore((s) => s.p);
+  const standing = standingOf(p, pr, round);
+  const suggested = !busy && !oneClick && !!standing?.approve;
   const settings = useStore((s) => s.p.settings);
   const menu = cardMenu(pr, c, owners);
   const context = useContextMenu(menu);
@@ -265,13 +277,15 @@ function Card({
       ? null
       : oneClick
         ? "reapprove"
-        : reLabel
-          ? "since"
-          : round
-            ? "open"
-            : busy
-              ? null
-              : "review";
+        : suggested
+          ? "approve"
+          : reLabel
+            ? "since"
+            : round
+              ? "open"
+              : busy
+                ? null
+                : "review";
   const primary = (l: Lead) => (lead === l ? "primary" : "");
 
   const stop = (fn: () => void) => (e: React.MouseEvent) => {
@@ -335,6 +349,18 @@ function Card({
             {reLabel.text}
           </span>
         )}
+        {standing && (
+          <span
+            className={`mark ${standing.tone} clickable`}
+            title={[
+              ...toCheck(round!),
+              "Your comments on this PR, as the last review found them. Click to see each.",
+            ].join("\n")}
+            onClick={stop(() => openReviewInPanel(pr.key))}
+          >
+            {standing.text}
+          </span>
+        )}
         {reLabel && pr.ciState && pr.ciState !== "SUCCESS" && (
           <span className={`mark ${CI_BLOCKS.has(pr.ciState) ? "warn" : ""}`}>
             {CI_BLOCKS.has(pr.ciState) ? "CI failing" : "CI running"}
@@ -352,6 +378,16 @@ function Card({
             onClick={stop(() => reapprove(pr.key))}
           >
             Re-approve
+          </button>
+        )}
+        {suggested && (
+          <button
+            className={primary("approve")}
+            disabled={posting}
+            title={`${standing!.text}. Approves ${shortSha(standing!.approve!)} on GitHub; you get a few seconds to undo.`}
+            onClick={stop(() => approveSuggested(pr.key))}
+          >
+            Approve
           </button>
         )}
         {reLabel && (

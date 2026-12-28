@@ -218,7 +218,7 @@ export function whatKodaGives(role: GivenRole, settings: Settings): GivenPart[] 
       title: "The review prompt",
       how: "Its message: the PR to review.",
       from: "generated",
-      text: "‹The PR (repo, number, title, author), its head commit and base branch and how to diff them, its description and the discussion so far. A follow-up also gets the author's changes since the last round and the findings still open›",
+      text: "‹The PR (repo, number, title, author), its head commit and base branch and how to diff them, its description and the discussion so far. A follow-up also gets the author's changes since the last round and the findings still open. If you've commented on the PR, it also gets your comments, to say what became of each (the answer's shape then has a list for it)›",
     },
     {
       title: "The answer's shape",

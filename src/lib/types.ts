@@ -97,6 +97,13 @@ export interface PrSnapshot {
    */
   conversation?: ConversationComment[];
   /**
+   * I said something that isn't on a line of code: in a review's own text
+   * (where Koda puts comments outside the diff) or in the conversation. An
+   * answer to it is usually a plain conversation comment. Fetched with
+   * threads; missing in snapshots saved before it existed.
+   */
+  saidOutsideDiff?: boolean;
+  /**
    * The commit of my last approval, when my latest opinion (approve or
    * request changes, dismissed or not) was an approval. Fetched with threads.
    */
@@ -186,6 +193,29 @@ export interface FindingChanges {
   at: string;
 }
 
+/**
+ * What became of a comment I left: "changed" when the author's code change
+ * addresses it, "answered" when they replied without one, "open" when neither,
+ * "nothing_asked" when it asks for nothing (thanks, a summary), "unclear" when
+ * the reviewer couldn't tell, or couldn't tell which comment a reply answers.
+ */
+export type CommentOutcome = "changed" | "answered" | "open" | "nothing_asked" | "unclear";
+
+/** One of my comments on GitHub, posted by Koda or written there, as a round found it. */
+export interface CommentCheck {
+  /** The thread's id on GitHub, or `review:<id>:<n>` / `comment:<id>` for one outside the diff. */
+  id: string;
+  /** `file:line`, or null when it's on no line. */
+  where: string | null;
+  /** The start of what I wrote. */
+  text: string;
+  /** The commit I wrote it on, when GitHub says. */
+  sha: string | null;
+  outcome: CommentOutcome;
+  /** What was changed or answered, or what to check. */
+  note: string;
+}
+
 export interface ReviewResult {
   verdict: Verdict;
   risk: "low" | "medium" | "high";
@@ -193,6 +223,11 @@ export interface ReviewResult {
   whereToLook: { file: string; line: number | null; reason: string }[];
   findings: Finding[];
   questions: string[];
+  /**
+   * What became of each comment I left. Null when they couldn't all be read;
+   * missing when I had left none, and in rounds saved before it existed.
+   */
+  comments?: CommentCheck[] | null;
 }
 
 export interface RoundMeta {
@@ -206,6 +241,8 @@ export interface RoundMeta {
   durationMs: number;
   turns: number;
   finishedAt: string;
+  /** The time of the last thing said on the PR that this round read, by GitHub's clock. Missing in older rounds. */
+  readUpTo?: string | null;
   rulesRead: string[];
   worktree: string;
 }
@@ -240,7 +277,7 @@ export interface Settings {
   /** Deep reviews run like any other Claude, rather than reading only. */
   deepFullAccess: boolean;
   concurrency: number;
-  /** When my review is re-requested and the author changed code, run a quick follow-up. */
+  /** When the author pushes code or answers my comments, or asks for my review again, run a quick follow-up. */
   autoFollowUp: boolean;
   extraInstructions: string;
   /** How to write review comments, learned from the comment feedback log. */
@@ -300,6 +337,8 @@ export interface PersistedState {
   pushChecks: Record<PrKey, Record<string, PushCheck>>;
   /** Re-approval checks: what changed since my last approval, per PR. */
   reapproval: Record<PrKey, import("./reapproval").ReapprovalCheck>;
+  /** Automatic follow-ups waiting for the author to go quiet: when Koda last saw them do something, per PR. */
+  followUpDue?: Record<PrKey, string>;
   /** `round:findingId` already logged as skipped, per PR. */
   skippedLogged: Record<PrKey, string[]>;
   /** Stories, by their folder's id: what the tabs need without reading the folder. */

@@ -156,7 +156,7 @@ const THREAD_FIELDS = `
     nodes {
       id isResolved isOutdated path line
       starter: comments(first: 1) { nodes { author { ${PERSON} } } }
-      comments(last: 20) { nodes { author { ${PERSON} } createdAt originalCommit { oid } } }
+      comments(last: 20) { nodes { author { ${PERSON} } createdAt publishedAt originalCommit { oid } } }
     }
   }
 `;
@@ -224,7 +224,7 @@ function toSnapshot(n: any, me: string, teams: string[] = []): PrSnapshot {
 
 /** Asked alongside threads, for PRs on a list. Needs $me. */
 const DETAIL_FIELDS = `
-  myReviews: reviews(author: $me, last: 30) { nodes { id state commit { oid } } }
+  myReviews: reviews(author: $me, last: 30) { nodes { id state body commit { oid } } }
   dismissals: timelineItems(itemTypes: [REVIEW_DISMISSED_EVENT], last: 50) {
     nodes { ... on ReviewDismissedEvent { previousReviewState review { id } } }
   }
@@ -247,7 +247,7 @@ export function lastApprovalSha(
   return last?.state === "APPROVED" ? last.sha : null;
 }
 
-function toDetails(n: any) {
+function toDetails(n: any, me: string) {
   const dismissed = new Map<string, string>(
     (n.dismissals?.nodes ?? []).filter((d: any) => d?.review?.id).map((d: any) => [d.review.id, d.previousReviewState]),
   );
@@ -260,6 +260,9 @@ function toDetails(n: any) {
     threads: toThreads(n),
     myApprovedSha: lastApprovalSha(reviews, dismissed),
     ciState: (n.headStatus?.nodes?.[0]?.commit?.statusCheckRollup?.state as string | undefined) ?? null,
+    saidOutsideDiff:
+      (n.myReviews?.nodes ?? []).some((r: any) => r.state !== "PENDING" && !!r.body?.trim()) ||
+      (n.conversation?.nodes ?? []).some((c: any) => !!c.author && c.author.login === me),
     conversation: (n.conversation?.nodes ?? []).map((c: any): ConversationComment => ({
       author: person(c.author),
       createdAt: c.createdAt,
@@ -277,7 +280,8 @@ function toThreads(n: any): ReviewThread[] {
     starter: t.starter?.nodes?.[0] ? person(t.starter.nodes[0].author) : null,
     comments: (t.comments?.nodes ?? []).map((c: any) => ({
       author: person(c.author),
-      createdAt: c.createdAt,
+      // A reply drafted in a review counts from when it was sent: createdAt is when it was typed.
+      createdAt: c.publishedAt ?? c.createdAt,
       commitSha: c.originalCommit?.oid ?? null,
     })),
   }));
@@ -389,7 +393,7 @@ export async function fetchPr(
     { me, owner, repo, n: number },
   );
   const n = data.repository?.pullRequest;
-  return n ? { ...toSnapshot(n, me, teams), ...toDetails(n) } : null;
+  return n ? { ...toSnapshot(n, me, teams), ...toDetails(n, me) } : null;
 }
 
 /** `owner/repo#n` for a github.com pull request URL (any tab of it). */
@@ -409,7 +413,7 @@ export async function fetchThreads(ids: string[], me: string): Promise<Map<strin
       `query($ids: [ID!]!, $me: String!) { nodes(ids: $ids) { ... on PullRequest { id ${THREAD_FIELDS} ${DETAIL_FIELDS} } } }`,
       { ids: chunk, me },
     );
-    for (const n of data.nodes) if (n?.id) out.set(n.id, toDetails(n));
+    for (const n of data.nodes) if (n?.id) out.set(n.id, toDetails(n, me));
   }
   return out;
 }
@@ -460,6 +464,10 @@ export interface ConvComment {
   author: Person;
   body: string;
   createdAt: string;
+  /** The commit it was written on. */
+  commitSha?: string | null;
+  /** In a review of mine that isn't submitted: only I can see it. */
+  pending?: boolean;
 }
 
 export interface ConvThread {
@@ -485,7 +493,7 @@ export async function fetchConversation(owner: string, repo: string, number: num
             nodes {
               id isResolved isOutdated path line originalLine
               comments(first: 50) {
-                nodes { id databaseId url body createdAt diffHunk author { ${PERSON} } }
+                nodes { id databaseId url body state createdAt publishedAt originalCommit { oid } diffHunk author { ${PERSON} } }
               }
             }
           }
@@ -508,7 +516,9 @@ export async function fetchConversation(owner: string, repo: string, number: num
       url: c.url,
       author: person(c.author),
       body: c.body,
-      createdAt: c.createdAt,
+      createdAt: c.publishedAt ?? c.createdAt,
+      commitSha: c.originalCommit?.oid ?? null,
+      ...(c.state === "PENDING" ? { pending: true } : {}),
     })),
   }));
   return { myReviewSha: (pr.mine?.nodes?.[0]?.commit?.oid as string | undefined) ?? null, threads };
@@ -555,10 +565,21 @@ export async function resolveThread(threadId: string): Promise<void> {
 
 export interface Discussion {
   /** Comments on the PR's conversation tab, oldest first. */
-  comments: { author: Person; body: string; createdAt: string }[];
+  comments: { id?: number; author: Person; body: string; createdAt: string }[];
   /** Submitted reviews with a summary body, oldest first. */
-  reviews: { author: Person; state: string; body: string; submittedAt: string }[];
+  reviews: {
+    id?: number;
+    author: Person;
+    state: string;
+    body: string;
+    submittedAt: string;
+    commitSha?: string | null;
+  }[];
   threads: ConvThread[];
+  /** The time of the last thing said, by GitHub's clock. */
+  upTo?: string | null;
+  /** Long enough that GitHub left some of it out. */
+  cut?: boolean;
 }
 
 const restPerson = (u: any): Person =>
@@ -574,11 +595,34 @@ export async function fetchDiscussion(owner: string, repo: string, number: numbe
     rest<any[]>(`/repos/${owner}/${repo}/pulls/${number}/reviews?per_page=100`),
     fetchConversation(owner, repo, number, me),
   ]);
+  const times = [
+    ...comments.map((c) => c.created_at),
+    ...reviews.map((r) => r.submitted_at),
+    ...conv.threads.flatMap((t) => t.comments.filter((c) => !c.pending).map((c) => c.createdAt)),
+  ].filter((t): t is string => !!t);
   return {
-    comments: comments.map((c) => ({ author: restPerson(c.user), body: c.body ?? "", createdAt: c.created_at })),
+    upTo: times.sort().at(-1) ?? null,
+    cut:
+      comments.length >= 100 ||
+      reviews.length >= 100 ||
+      conv.threads.length >= 100 ||
+      conv.threads.some((t) => t.comments.length >= 50),
+    comments: comments.map((c) => ({
+      id: c.id,
+      author: restPerson(c.user),
+      body: c.body ?? "",
+      createdAt: c.created_at,
+    })),
     reviews: reviews
       .filter((r) => r.state !== "PENDING" && (r.body ?? "").trim())
-      .map((r) => ({ author: restPerson(r.user), state: r.state, body: r.body, submittedAt: r.submitted_at })),
+      .map((r) => ({
+        id: r.id,
+        author: restPerson(r.user),
+        state: r.state,
+        body: r.body,
+        submittedAt: r.submitted_at,
+        commitSha: r.commit_id ?? null,
+      })),
     threads: conv.threads,
   };
 }

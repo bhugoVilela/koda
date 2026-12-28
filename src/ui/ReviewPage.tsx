@@ -15,6 +15,7 @@ import {
   setSummary,
 } from "../lib/app";
 import { DEFAULT_FINDINGS_PROMPT, sendFindings, stackOf } from "../lib/address";
+import { OUTCOME_LABEL } from "../lib/commentChecks";
 import { rundown } from "../lib/reviewer";
 import { isDismissed, restoreFinding, settleOffer } from "../lib/reviewEdits";
 import { stackOwner } from "../lib/stories";
@@ -209,6 +210,24 @@ function RoundBody({ pr, round }: { pr: PrSnapshot; round: Round }) {
         ))}
         <Dismissed prKey={pr.key} findings={dismissed} />
       </section>
+      {!!r.comments?.length && (
+        <section>
+          <h2>Your comments</h2>
+          <ul className="where">
+            {r.comments.map((c) => (
+              <li key={c.id}>
+                <span
+                  className={`mark ${c.outcome === "changed" ? "ok" : c.outcome === "nothing_asked" ? "" : "warn"}`}
+                >
+                  {OUTCOME_LABEL[c.outcome]}
+                </span>{" "}
+                <span title={c.text}>{c.where ? <code>{c.where}</code> : c.text.split("\n")[0].slice(0, 80)}</span>{" "}
+                <span className="dim">{c.note}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {r.questions.length > 0 && (
         <section>
           <h2>Questions for the author</h2>

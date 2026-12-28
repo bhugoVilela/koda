@@ -48,6 +48,7 @@ const github = await import("./github");
 const native = await import("./native");
 const {
   post,
+  approveSuggested,
   poll,
   classifyAll,
   openReviewInPanel,
@@ -291,6 +292,28 @@ describe("post", () => {
     await vi.advanceTimersByTimeAsync(UNDO_MS);
     await settle();
     expect(github.postReview).toHaveBeenCalledWith("acme", "api", 1, expect.objectContaining({ commitId: "sha1" }));
+  });
+
+  it("approves as suggested at the commit the round checked, and not once the author pushed", async () => {
+    vi.mocked(github.postReview).mockResolvedValue({ id: 1, html_url: "x" });
+    const comments = [{ id: "t", where: "a.ts:1", text: "x", sha: "sha0", outcome: "changed", note: "" }];
+    const checked = {
+      meta: { ...round.meta, readUpTo: "2026-11-02T00:00:00Z" },
+      result: { ...round.result, findings: [], comments },
+    } as unknown as Round;
+    setRuntime((r) => ({ ...r, latest: { [KEY]: checked } }));
+    setPersisted((s) => ({ ...s, prs: { [KEY]: { ...pr, headSha: "sha2" } } }));
+    expect(approveSuggested(KEY)).toBe(false);
+    setPersisted((s) => ({ ...s, prs: { [KEY]: pr } }));
+    expect(approveSuggested(KEY)).toBe(true);
+    await vi.advanceTimersByTimeAsync(UNDO_MS);
+    await settle();
+    expect(github.postReview).toHaveBeenCalledWith(
+      "acme",
+      "api",
+      1,
+      expect.objectContaining({ commitId: "sha1", event: "APPROVE", comments: [] }),
+    );
   });
 
   it("refuses an empty comment without touching anything", () => {

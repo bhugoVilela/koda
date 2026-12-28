@@ -420,11 +420,11 @@ describe("diffSnapshots", () => {
     const b = pr({ key: "acme/api#2", number: 2, requestedUsers: [me], myRequestAt: "r1" });
     const prev = new Map([entry(a)]);
     const next = new Map([entry({ ...a, headSha: "bbb" }), entry(b)]);
-    expect(diffSnapshots(prev, next)).toEqual([
+    expect(diffSnapshots(prev, next, me)).toEqual([
       { kind: "newCommits", key: a.key, from: "aaa", to: "bbb" },
       { kind: "requested", key: b.key },
     ]);
-    expect(diffSnapshots(next, new Map())).toEqual([
+    expect(diffSnapshots(next, new Map(), me)).toEqual([
       { kind: "gone", key: a.key },
       { kind: "gone", key: b.key },
     ]);
@@ -434,18 +434,32 @@ describe("diffSnapshots", () => {
     const a = pr({ requestedUsers: [me], myRequestAt: "r1" });
     const prev = new Map([entry(a)]);
     const next = new Map([entry({ ...a, myRequestAt: "r2" })]);
-    expect(diffSnapshots(prev, next)).toEqual([{ kind: "reRequested", key: a.key }]);
+    expect(diffSnapshots(prev, next, me)).toEqual([{ kind: "reRequested", key: a.key }]);
   });
   it("reports a PR becoming likely ready, but not twice for a re-request", () => {
     const waiting = reviewedByMe();
     const prev = new Map([entry(waiting)]);
-    expect(diffSnapshots(prev, new Map([entry({ ...waiting, headCommitAt: T(4) })]))).toContainEqual({
+    expect(diffSnapshots(prev, new Map([entry({ ...waiting, headCommitAt: T(4) })]), me)).toContainEqual({
       kind: "ready",
       key: waiting.key,
       reason: "New commits since your review",
     });
-    const asked = diffSnapshots(prev, new Map([entry({ ...waiting, requestedUsers: [me], myRequestAt: T(5) })]));
+    const asked = diffSnapshots(prev, new Map([entry({ ...waiting, requestedUsers: [me], myRequestAt: T(5) })]), me);
     expect(asked.map((e) => e.kind)).toEqual(["requested"]);
+  });
+
+  it("says the author is back when they push or answer me, and only where I commented", () => {
+    const kinds = (a: PrSnapshot, b: PrSnapshot) =>
+      diffSnapshots(new Map([entry(a)]), new Map([entry(b)]), me).map((e) => e.kind);
+    const mine = reviewedByMe();
+    expect(kinds(mine, { ...mine, headSha: "bbb" })).toContain("authorBack");
+    const said = [{ author: human("alice"), createdAt: T(4) }];
+    expect(kinds(mine, { ...mine, threads: [thread(me, [me, T(3)], ["alice", T(4)])] })).toContain("authorBack");
+    // A conversation comment answers me only when I said something outside the diff.
+    expect(kinds(mine, { ...mine, conversation: said })).toEqual([]);
+    const outside = reviewedByMe({ threads: [], saidOutsideDiff: true });
+    expect(kinds(outside, { ...outside, conversation: said })).toEqual(["authorBack", "ready"]);
+    expect(kinds(requested(), requested({ headSha: "bbb" }))).toEqual(["newCommits"]);
   });
 });
 
@@ -561,5 +575,19 @@ describe("myStatus", () => {
 
   it("otherwise needs review", () => {
     expect(status({})).toBe("reviewRequired");
+  });
+});
+
+describe("an answer to a comment outside the diff", () => {
+  const said = (login: string, day: number) => ({ author: human(login), createdAt: T(day) });
+  it("moves the PR to Likely ready", () => {
+    const p = reviewedByMe({ threads: [], saidOutsideDiff: true });
+    expect(classify({ ...p, conversation: [said("alice", 4)] }, me)).toMatchObject({
+      column: "ready",
+      reason: "Author replied",
+      waitingSince: T(4),
+    });
+    expect(classify({ ...p, conversation: [said("alice", 2), said("bob", 4)] }, me).column).toBe("waiting");
+    expect(classify({ ...p, saidOutsideDiff: false, conversation: [said("alice", 4)] }, me).column).toBe("waiting");
   });
 });

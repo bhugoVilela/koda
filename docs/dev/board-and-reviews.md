@@ -25,11 +25,12 @@ A PR's key is `owner/repo#123`. A "round" is one finished review; a "finding" is
 | What the reviewer is told | `INSTRUCTIONS`, `firstPrompt`, `followUpPrompt` in `reviewer.ts` |
 | What a finding holds | `REVIEW_SCHEMA` in `reviewer.ts`, `Finding` in `src/lib/types.ts` |
 | What the reviewer may do | `accessArgs`, `READ_ONLY_TOOLS` in `claude.ts` |
-| Automatic follow-ups | `followUpIfChanged` in `reviewQueue.ts` |
+| Automatic follow-ups | `followUpWhenQuiet`, `runDueFollowUps` in `reviewQueue.ts`; what sets one off, `authorBack` in `diffSnapshots` |
+| What became of my comments, and the suggested Approve | `src/lib/commentChecks.ts`; `approveSuggested` in `posting.ts` |
 | The review page | `ReviewPage.tsx`: `FindingCard`, `PostBar` (`ReviewBar`, or `ClaudeBar` on your own PR) |
 | Comments, Approve and what GitHub gets | `post` in `posting.ts`; the Undo toast, `undoable` in `src/lib/optimistic.ts` |
 | The diff | `src/lib/diff.ts` to read it, `src/lib/highlight.ts` for colours, `src/ui/DiffView.tsx` to draw it |
-| "No changes since your approval" | `checkReapproval` in `src/lib/reapproval.ts`, `src/ui/Reapproval.tsx` |
+| "Nothing changed since your approval" | `checkReapproval` in `src/lib/reapproval.ts`, `src/ui/Reapproval.tsx` |
 | Changing findings from the review's conversation | `src/lib/reviewEdits.ts`, for `koda review` |
 | Improve from feedback | `src/lib/feedback.ts` |
 | My PRs: stacks and status | `groupMine`, `classifyMine`, `myStatus` in `classify.ts`; `src/ui/MyPrs.tsx` |
@@ -45,11 +46,16 @@ A PR's key is `owner/repo#123`. A "round" is one finished review; a "finding" is
 - **Comments outside the diff go in the review's body,** as links: GitHub refuses a whole review for one comment on a line it doesn't have.
 - **A review runs in its own worktree,** in Koda's data folder, under refs of its own (`refs/review-assistant/`). Your clones' branches and files aren't touched. Leftover worktrees are swept once per launch, except those with uncommitted work.
 - **The reviewer reads and doesn't write,** unless the user gives it full access in Settings. Only the user can: a Claude can't change that setting with `koda app`.
-- **New commits restart a running review** at the new head.
+- **New commits restart a running review** at the new head. An automatic follow-up is dropped instead, and runs again when the author is quiet.
+- **An automatic follow-up waits until the author has been quiet for five minutes** (`QUIET_MS`), so a burst of pushes and replies costs one run. What's waiting is in `state.json` (`followUpDue`) and starts right after a check. A reply starts none when every comment of mine was already fixed in the code.
+- **Approve is suggested only when every comment I left led to a code change.** My comments are read from GitHub, not from what Koda posted, so ones written there count. The reviewer says what became of each. One it leaves out, or calls fixed with no push since, is "unclear", and anything unclear or answered without a change means no button: the card says what to check. Nor is there one with a medium or high finding I haven't decided on (posted, dismissed, or left out when posting), a colleague's open feedback, or CI failing, and the card gives that as the reason.
+- **The suggestion is for the commit the round read.** A code push, or a new comment of mine, takes it away. Only the base branch coming in doesn't, as with Re-approve.
 - **Address comments sends to the Claude that owns the PR** in a plan, or to a new one in a worktree for the stack. It's asked to show what it would push and reply before doing it.
 
 ## Gotchas
 
+- **A review comment's `createdAt` is when it was typed,** which can be long before its review was sent. `publishedAt` is when others could see it: use that.
+- **A finding's id is never used twice on a PR** (`keepIdsApart` in `reviewer.ts`): what was posted or left out is kept by id alone.
 - **Compare times with `Date.parse`** when one is GitHub's (`…00Z`) and the other JavaScript's (`…00.123Z`): as text they sort wrongly.
 - **Never allow a command by prefix without checking its options.** `Bash(git grep:*)` skips Claude Code's own check, and `git grep -O<command>` runs a program. Plain read-only commands need no rule.
 - **The worktree is the PR author's code.** Loading its settings could run their hooks on this machine, so reviews don't.
@@ -62,6 +68,6 @@ A PR's key is `owner/repo#123`. A "round" is one finished review; a "finding" is
 
 ## Checking a change
 
-- **Tests:** `npx vitest run src/lib/classify.test.ts` for columns; `post.test.ts`, `reviewer.test.ts`, `reviewEdits.test.ts`, `localReview.test.ts` and `sendFindings.test.ts` for the rest. `reapproval.test.ts` runs real git.
+- **Tests:** `npx vitest run src/lib/classify.test.ts` for columns; `commentChecks.test.ts` for the suggested Approve; `followUps.test.ts` for automatic follow-ups; `post.test.ts`, `reviewer.test.ts`, `reviewEdits.test.ts`, `localReview.test.ts` and `sendFindings.test.ts` for the rest. `reapproval.test.ts` runs real git.
 - **By eye:** `npm run app:dev`, with your own `gh` login: it shows your real PRs. **Posting there is real.** Undo within five seconds, or try on a PR of your own in a repository nobody watches.
 - **A review costs what it costs.** For the page alone, copy `reviews/` and `state.json` from another data folder into Koda Dev's while it's closed.

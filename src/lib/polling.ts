@@ -21,7 +21,15 @@ import {
 import { reloadEnv, storeRead } from "./native";
 import { applyOverrides } from "./optimistic";
 import { removeWorktree, sweepWorktrees } from "./repos";
-import { followUpIfChanged, restartAfterCancel, reviewDir, startReview } from "./reviewQueue";
+import {
+  followUpWhenQuiet,
+  isAutomatic,
+  nextFollowUpIn,
+  restartAfterCancel,
+  reviewDir,
+  runDueFollowUps,
+  startReview,
+} from "./reviewQueue";
 import { cancelReview } from "./reviewer";
 import { watchIdleClaudes } from "./idleClaudes";
 import { beingSetUp, blocking, runChecks, setupShows } from "./setup";
@@ -118,7 +126,8 @@ let pollTimer: number | undefined;
 function schedule() {
   clearTimeout(pollTimer);
   const minutes = Math.max(1, getState().p.settings.pollMinutes);
-  pollTimer = window.setTimeout(() => void poll(), minutes * 60_000);
+  // A follow-up that's waiting starts from a check, so it reads what's on GitHub then.
+  pollTimer = window.setTimeout(() => void poll(), Math.min(minutes * 60_000, nextFollowUpIn()));
 }
 
 export async function poll() {
@@ -167,12 +176,13 @@ export async function poll() {
       manual: keepManual,
       lastPollAt: new Date().toISOString(),
     }));
-    const events = diffSnapshots(prev, classifyAll(next));
+    const events = diffSnapshots(prev, classifyAll(next), me);
     setRuntime((r) => ({ ...r, pollError: null }));
     if (!firstPoll) {
       await handleEvents(events, prev);
       if (p.settings.myPrsTab) notifyMine(prevMine, nextMine, me);
     }
+    void runDueFollowUps();
     void runReapprovalChecks();
     if (!swept) {
       swept = true;
@@ -204,15 +214,20 @@ async function handleEvents(events: PrEvent[], prev: Map<PrKey, { pr: PrSnapshot
         break;
       case "reRequested":
         notes.push(`Review re-requested: ${label}`);
-        void followUpIfChanged(e.key);
+        followUpWhenQuiet(e.key);
+        break;
+      case "authorBack":
+        followUpWhenQuiet(e.key);
         break;
       case "ready":
         notes.push(`Likely ready to approve${e.reason ? ` (${e.reason.toLowerCase()})` : ""}: ${label}`);
         break;
       case "newCommits":
-        // A review running on the old head is stale: restart it at the new one.
+        // A review running on the old head is stale: restart it at the new one,
+        // an automatic one once the author is quiet again.
         if (r.jobs[e.key]?.kind === "running") {
-          restartAfterCancel.add(e.key);
+          if (isAutomatic(e.key)) followUpWhenQuiet(e.key);
+          else restartAfterCancel.add(e.key);
           await cancelReview(e.key);
         }
         break;
@@ -263,7 +278,7 @@ export async function refreshPr(key: PrKey) {
     applyOverrides(next, Date.now());
     const prev = classifyAll(cur.prs);
     setPersisted((s) => ({ ...s, prs: next }));
-    await handleEvents(diffSnapshots(prev, classifyAll(next)), prev, true);
+    await handleEvents(diffSnapshots(prev, classifyAll(next), me), prev, true);
     void runReapprovalChecks();
   } catch {
     // The next poll will catch up.
