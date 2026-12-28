@@ -16,7 +16,7 @@ It all runs on your Mac, with your own `gh` and Claude Code logins. There is no 
 
 Koda fits how one engineer works, and it's shared so you can make it yours: fork it, and change what doesn't suit you, with a Claude per change to help. To get updates from your own fork, clone that instead of this repository.
 
-There are no downloads and no support, and an update may change how things work without notice. Issues and pull requests are closed: your fork is the place for changes.
+There are no downloads and no support, and an update may change how things work without notice. Issues and pull requests are open, but may go unanswered: your fork is the surest place for changes.
 
 ## What you need
 
