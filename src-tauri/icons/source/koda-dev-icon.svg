@@ -1,0 +1,205 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1024" height="1024" viewBox="0 0 1024 1024"><defs>
+    <clipPath id="sq" clipPathUnits="userSpaceOnUse"><rect x="100" y="100" width="824" height="824" rx="185"/></clipPath>
+    <filter id="sh" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="14"/></filter>
+    <linearGradient id="gA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a6cff"/><stop offset="1" stop-color="#2a3fd0"/></linearGradient>
+    <linearGradient id="gB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffbf47"/><stop offset="1" stop-color="#f08a24"/></linearGradient>
+    <linearGradient id="gC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#262a33"/><stop offset="1" stop-color="#0e1014"/></linearGradient>
+    <linearGradient id="gHead" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a4a29"/><stop offset="1" stop-color="#5a331b"/></linearGradient>
+    <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
+
+    <g id="base">
+      <rect x="112" y="124" width="800" height="800" rx="180" fill="#000" opacity=".28" filter="url(#sh)"/>
+    </g>
+    <g id="ribbon">
+      <g clip-path="url(#sq)">
+        <g transform="translate(800 800) rotate(-45)">
+          <rect x="-420" y="-54" width="840" height="108" fill="#ffe600"/>
+          <rect x="-420" y="-54" width="840" height="9" fill="#111" opacity=".85"/>
+          <rect x="-420" y="45" width="840" height="9" fill="#111" opacity=".85"/>
+          <text x="0" y="4" text-anchor="middle" dominant-baseline="middle" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-weight="700" font-size="76" letter-spacing="6" fill="#111">DEV</text>
+        </g>
+      </g>
+    </g>
+
+    <symbol id="A" viewBox="0 0 1024 1024">
+      <use xlink:href="#base"/>
+      <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#gA)"/>
+      <g fill="none" stroke="#fff" stroke-width="26" stroke-linecap="round" stroke-linejoin="round" opacity=".92">
+        <path d="M420 512H512"/>
+        <path d="M512 512V378Q512 340 550 340H590"/>
+        <path d="M512 512V646Q512 684 550 684H590"/>
+        <path d="M512 512H590"/>
+      </g>
+      <g fill="#fff">
+        <path d="M586 316l40 24-40 24z"/><path d="M586 488l40 24-40 24z"/><path d="M586 660l40 24-40 24z"/>
+      </g>
+      <rect x="196" y="446" width="224" height="132" rx="30" fill="#ffd23f"/>
+      <rect x="230" y="494" width="120" height="16" rx="8" fill="#2a3fd0" opacity=".55"/>
+      <rect x="230" y="526" width="80" height="16" rx="8" fill="#2a3fd0" opacity=".35"/>
+      <g fill="#fff">
+        <rect x="630" y="284" width="200" height="112" rx="28"/>
+        <rect x="630" y="456" width="200" height="112" rx="28"/>
+        <rect x="630" y="628" width="200" height="112" rx="28"/>
+      </g>
+      <g fill="#2a3fd0" opacity=".4">
+        <rect x="660" y="326" width="110" height="14" rx="7"/><rect x="660" y="498" width="90" height="14" rx="7"/><rect x="660" y="670" width="120" height="14" rx="7"/>
+      </g>
+      <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#gloss)"/>
+    </symbol>
+
+    <symbol id="B" viewBox="0 0 1024 1024">
+      <use xlink:href="#base"/>
+      <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#gB)"/>
+      <g clip-path="url(#sq)">
+        <ellipse cx="512" cy="900" rx="330" ry="60" fill="#b85f12" opacity=".35"/>
+        <circle cx="306" cy="318" r="104" fill="#6a3d20"/><circle cx="718" cy="318" r="104" fill="#6a3d20"/>
+        <circle cx="306" cy="318" r="54" fill="#c98b5a"/><circle cx="718" cy="318" r="54" fill="#c98b5a"/>
+        <circle cx="512" cy="560" r="268" fill="url(#gHead)"/>
+        <path d="M282 640a268 268 0 0 0 460 0a300 300 0 0 1-460 0z" fill="#3f230f" opacity=".35"/>
+        <ellipse cx="512" cy="664" rx="140" ry="108" fill="#e0ab7c"/>
+        <ellipse cx="512" cy="612" rx="52" ry="36" fill="#25140a"/>
+        <ellipse cx="500" cy="600" rx="16" ry="8" fill="#fff" opacity=".5"/>
+        <path d="M512 648v30M512 678q-34 34-74 14M512 678q34 34 74 14" fill="none" stroke="#25140a" stroke-width="14" stroke-linecap="round"/>
+        <circle cx="414" cy="508" r="32" fill="#25140a"/><circle cx="610" cy="508" r="32" fill="#25140a"/>
+        <circle cx="424" cy="498" r="10" fill="#fff"/><circle cx="620" cy="498" r="10" fill="#fff"/>
+        <circle cx="352" cy="616" r="30" fill="#e8834a" opacity=".45"/><circle cx="672" cy="616" r="30" fill="#e8834a" opacity=".45"/>
+      </g>
+      <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#gloss)"/>
+    </symbol>
+
+    <symbol id="C" viewBox="0 0 1024 1024">
+      <use xlink:href="#base"/>
+      <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#gC)"/>
+      <g stroke="#f4f1ea" stroke-width="52" stroke-linecap="round" fill="none">
+        <path d="M372 280V744"/>
+        <path d="M372 512L640 296"/>
+        <path d="M372 512L640 728"/>
+      </g>
+      <circle cx="372" cy="280" r="58" fill="#f4f1ea"/>
+      <circle cx="372" cy="744" r="58" fill="#f4f1ea"/>
+      <circle cx="372" cy="512" r="74" fill="#ff6b4a"/>
+      <circle cx="372" cy="512" r="30" fill="#0e1014"/>
+      <rect x="610" y="226" width="170" height="124" rx="32" fill="#ff6b4a"/>
+      <rect x="610" y="674" width="170" height="124" rx="32" fill="#ff6b4a"/>
+      <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#gloss)"/>
+    </symbol>
+
+
+    <linearGradient id="gO" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb13d"/><stop offset="1" stop-color="#f27a12"/></linearGradient>
+    <linearGradient id="gL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#ebe8e1"/></linearGradient>
+    <g id="sqO"><use xlink:href="#base"/><rect x="100" y="100" width="824" height="824" rx="185" fill="url(#gO)"/></g>
+
+    <symbol id="A2" viewBox="0 0 1024 1024">
+      <use xlink:href="#base"/>
+      <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#gL)"/>
+      <rect x="402" y="214" width="220" height="132" rx="30" fill="#ffd23f"/>
+      <g fill="none" stroke="#1b1f2a" stroke-width="26" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M512 346V470"/><path d="M512 470H310Q272 470 272 508V560"/><path d="M512 470H714Q752 470 752 508V560"/><path d="M512 470V560"/>
+      </g>
+      <g fill="#1b1f2a"><path d="M248 556l24 40 24-40z"/><path d="M488 556l24 40 24-40z"/><path d="M728 556l24 40 24-40z"/></g>
+      <g fill="#1b1f2a"><rect x="182" y="612" width="180" height="150" rx="30"/><rect x="422" y="612" width="180" height="150" rx="30"/><rect x="662" y="612" width="180" height="150" rx="30"/></g>
+    </symbol>
+
+    <symbol id="A3" viewBox="0 0 1024 1024">
+      <use xlink:href="#base"/>
+      <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#gA)"/>
+      <path d="M402 512H520V330H600M520 512V694H600" fill="none" stroke="#fff" stroke-width="56" stroke-linejoin="round" stroke-linecap="round"/>
+      <rect x="210" y="402" width="220" height="220" rx="52" fill="#ffd23f"/>
+      <rect x="600" y="242" width="176" height="176" rx="44" fill="#fff"/>
+      <rect x="600" y="606" width="176" height="176" rx="44" fill="#fff"/>
+      <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#gloss)"/>
+    </symbol>
+
+    <symbol id="B1" viewBox="0 0 1024 1024">
+      <use xlink:href="#sqO"/>
+      <polygon fill="#111" points="262,350 280,262 372,238 432,300 592,300 652,238 744,262 762,350 744,440 804,560 708,724 600,782 512,798 424,782 316,724 220,560 280,440"/>
+    </symbol>
+
+    <symbol id="B2" viewBox="0 0 1024 1024">
+      <use xlink:href="#sqO"/>
+      <polygon fill="#111" points="176,474 240,400 470,348 604,352 664,392 704,366 720,328 750,360 798,380 870,430 894,464 846,490 734,496 694,564 704,704 736,730 634,730 610,610 470,610 446,704 474,730 370,730 336,622 244,604 186,552"/>
+    </symbol>
+
+    <symbol id="B3" viewBox="0 0 1024 1024">
+      <use xlink:href="#sqO"/>
+      <g clip-path="url(#sq)">
+        <polygon fill="#111" points="190,940 220,650 290,530 370,430 392,350 446,316 494,368 590,392 716,448 790,476 806,528 728,560 622,592 566,664 610,940"/>
+      </g>
+    </symbol>
+
+    <symbol id="B4" viewBox="0 0 1024 1024">
+      <use xlink:href="#sqO"/>
+      <polygon fill="#111" points="270,340 318,252 412,282 612,282 706,252 754,340 770,560 652,750 372,750 254,560"/>
+    </symbol>
+
+    <symbol id="C2" viewBox="0 0 1024 1024">
+      <use xlink:href="#base"/>
+      <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#gL)"/>
+      <g stroke="#1b1f2a" stroke-width="52" stroke-linecap="round" fill="none"><path d="M372 280V744"/><path d="M372 512L640 296"/><path d="M372 512L640 728"/></g>
+      <circle cx="372" cy="280" r="58" fill="#1b1f2a"/><circle cx="372" cy="744" r="58" fill="#1b1f2a"/>
+      <circle cx="372" cy="512" r="74" fill="#ff6b4a"/><circle cx="372" cy="512" r="30" fill="#fff"/>
+      <rect x="610" y="226" width="170" height="124" rx="32" fill="#ff6b4a"/><rect x="610" y="674" width="170" height="124" rx="32" fill="#ff6b4a"/>
+    </symbol>
+
+    <symbol id="C3" viewBox="0 0 1024 1024">
+      <use xlink:href="#base"/>
+      <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#gA)"/>
+      <g stroke="#fff" stroke-width="52" stroke-linecap="round" fill="none"><path d="M372 280V744"/><path d="M372 512L640 296"/><path d="M372 512L640 728"/></g>
+      <circle cx="372" cy="280" r="58" fill="#fff"/><circle cx="372" cy="744" r="58" fill="#fff"/>
+      <circle cx="372" cy="512" r="74" fill="#ffd23f"/><circle cx="372" cy="512" r="30" fill="#2a3fd0"/>
+      <rect x="610" y="226" width="170" height="124" rx="32" fill="#ffd23f"/><rect x="610" y="674" width="170" height="124" rx="32" fill="#ffd23f"/>
+      <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#gloss)"/>
+    </symbol>
+
+    <symbol id="C4" viewBox="0 0 1024 1024">
+      <use xlink:href="#base"/>
+      <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#gC)"/>
+      <g stroke="#f4f1ea" stroke-width="56" stroke-linecap="round" stroke-linejoin="round" fill="none">
+        <path d="M352 250V774"/><path d="M352 512H470Q520 512 520 462V338Q520 288 570 288H600"/><path d="M352 512H470Q520 512 520 562V686Q520 736 570 736H600"/>
+      </g>
+      <rect x="600" y="220" width="190" height="136" rx="34" fill="#ff6b4a"/><rect x="600" y="668" width="190" height="136" rx="34" fill="#ff6b4a"/>
+      <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#gloss)"/>
+    </symbol>
+
+    <clipPath id="bustClip" clipPathUnits="userSpaceOnUse"><polygon points="170,950 190,760 240,610 310,500 350,420 372,360 392,300 452,286 476,336 560,330 632,368 660,410 730,436 776,448 798,478 786,512 736,532 686,556 636,588 612,660 640,800 690,950"/></clipPath>
+    <linearGradient id="gE" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a3d"/><stop offset="1" stop-color="#e2451b"/></linearGradient>
+    <g id="bustShape"><polygon id="bust" fill="#111" points="170,950 190,760 240,610 310,500 350,420 372,360 392,300 452,286 476,336 560,330 632,368 660,410 730,436 776,448 798,478 786,512 736,532 686,556 636,588 612,660 640,800 690,950"/></g>
+    <symbol id="P1" viewBox="0 0 1024 1024"><use xlink:href="#sqO"/><g clip-path="url(#sq)"><use xlink:href="#bustShape"/></g></symbol>
+    <symbol id="P2" viewBox="0 0 1024 1024"><use xlink:href="#sqO"/><g clip-path="url(#sq)"><g transform="translate(470 640) scale(1.2) translate(-512 -600)"><use xlink:href="#bustShape"/></g></g></symbol>
+    <symbol id="P3" viewBox="0 0 1024 1024"><use xlink:href="#sqO"/><g clip-path="url(#sq)"><g transform="translate(0 30) rotate(-12 420 780)"><use xlink:href="#bustShape"/></g></g></symbol>
+    <symbol id="P4" viewBox="0 0 1024 1024"><use xlink:href="#sqO"/><g clip-path="url(#sq)"><g transform="translate(1024 0) scale(-1 1)"><use xlink:href="#bustShape"/></g></g></symbol>
+    <symbol id="P5" viewBox="0 0 1024 1024"><use xlink:href="#sqO"/><g clip-path="url(#sq)"><use xlink:href="#bustShape"/><polygon points="598,412 642,404 626,430" fill="#fb9a2e"/></g></symbol>
+    <symbol id="P6" viewBox="0 0 1024 1024"><use xlink:href="#sqO"/><g clip-path="url(#sq)"><use xlink:href="#bustShape"/>
+      <g clip-path="url(#bustClip)">
+        <polygon fill="#2b2b2b" points="452,286 476,336 560,330 632,368 660,410 730,436 776,448 798,478 680,462 560,410 392,300"/>
+        <polygon fill="#1d1d1d" points="560,410 680,462 798,478 786,512 686,556 636,588 580,520"/>
+        <polygon fill="#232323" points="310,500 580,520 612,660 640,800 470,740 240,610"/>
+      </g></g></symbol>
+    <symbol id="P7" viewBox="0 0 1024 1024"><use xlink:href="#sqO"/><g clip-path="url(#sq)"><circle cx="560" cy="420" r="250" fill="#ffd98a" opacity=".85"/><use xlink:href="#bustShape"/></g></symbol>
+    <symbol id="P8" viewBox="0 0 1024 1024"><use xlink:href="#base"/><rect x="100" y="100" width="824" height="824" rx="185" fill="#f5841f"/><g clip-path="url(#sq)"><use xlink:href="#bustShape"/></g></symbol>
+    <symbol id="P9" viewBox="0 0 1024 1024"><use xlink:href="#base"/><rect x="100" y="100" width="824" height="824" rx="185" fill="url(#gE)"/><g clip-path="url(#sq)"><use xlink:href="#bustShape"/></g></symbol>
+    <symbol id="P1-dev" viewBox="0 0 1024 1024"><use xlink:href="#P1"/><use xlink:href="#ribbon"/></symbol>
+    <symbol id="P4-dev" viewBox="0 0 1024 1024"><use xlink:href="#P4"/><use xlink:href="#ribbon"/></symbol>
+
+    <linearGradient id="gE2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb347"/><stop offset=".55" stop-color="#f2642a"/><stop offset="1" stop-color="#b8281a"/></linearGradient>
+    <radialGradient id="gGlow" gradientUnits="userSpaceOnUse" cx="600" cy="400" r="560"><stop offset="0" stop-color="#ffc061"/><stop offset=".5" stop-color="#f06a2a"/><stop offset="1" stop-color="#b02a16"/></radialGradient>
+    <g id="sqE"><use xlink:href="#base"/><rect x="100" y="100" width="824" height="824" rx="185" fill="url(#gE)"/></g>
+    <g id="F1"><g clip-path="url(#bustClip)"><polygon fill="#2b2b2b" points="452,286 476,336 560,330 632,368 660,410 730,436 776,448 798,478 680,462 560,410 392,300"/><polygon fill="#1d1d1d" points="560,410 680,462 798,478 786,512 686,556 636,588 580,520"/><polygon fill="#232323" points="310,500 580,520 612,660 640,800 470,740 240,610"/></g></g><g id="F2"><g clip-path="url(#bustClip)"><polygon fill="#2e2e2e" points="392,300 452,286 476,336"/><polygon fill="#262626" points="476,336 560,330 632,368 560,410"/><polygon fill="#303030" points="632,368 660,410 730,436 776,448 798,478 680,462 560,410"/><polygon fill="#1c1c1c" points="560,410 680,462 636,588 580,520"/><polygon fill="#242424" points="680,462 798,478 786,512 736,532 686,556 636,588"/><polygon fill="#1a1a1a" points="350,420 372,360 392,300 476,336 560,410 470,470"/><polygon fill="#222222" points="310,500 350,420 470,470 580,520 420,600 240,610"/><polygon fill="#2a2a2a" points="580,520 636,588 612,660 640,800 520,760 420,600"/><polygon fill="#181818" points="240,610 420,600 520,760 470,950 170,950 190,760"/></g></g><g id="F3"><g clip-path="url(#bustClip)"><polygon fill="#3d1d12" points="392,300 452,286 476,336"/><polygon fill="#33180f" points="476,336 560,330 632,368 560,410"/><polygon fill="#4a2212" points="632,368 660,410 730,436 776,448 798,478 680,462 560,410"/><polygon fill="#1f0f09" points="560,410 680,462 636,588 580,520"/><polygon fill="#2c140b" points="680,462 798,478 786,512 736,532 686,556 636,588"/><polygon fill="#1c0d08" points="350,420 372,360 392,300 476,336 560,410 470,470"/><polygon fill="#28130b" points="310,500 350,420 470,470 580,520 420,600 240,610"/><polygon fill="#3a1b10" points="580,520 636,588 612,660 640,800 520,760 420,600"/><polygon fill="#170b07" points="240,610 420,600 520,760 470,950 170,950 190,760"/></g></g><g id="rim"><g clip-path="url(#bustClip)"><polyline points="350,420 372,360 392,300 452,286 476,336 560,330 632,368 660,410 730,436 776,448 798,478" fill="none" stroke="#ffb35c" stroke-width="14" stroke-linejoin="round"/></g></g>
+    <polygon id="bustWarm" fill="#140906" points="170,950 190,760 240,610 310,500 350,420 372,360 392,300 452,286 476,336 560,330 632,368 660,410 730,436 776,448 798,478 786,512 736,532 686,556 636,588 612,660 640,800 690,950"/>
+    <symbol id="E1" viewBox="0 0 1024 1024"><use xlink:href="#sqE"/><g clip-path="url(#sq)"><use xlink:href="#bustShape"/><use xlink:href="#F1"/></g></symbol>
+    <symbol id="E2" viewBox="0 0 1024 1024"><use xlink:href="#sqE"/><g clip-path="url(#sq)"><use xlink:href="#bustShape"/><use xlink:href="#F2"/></g></symbol>
+    <symbol id="E3" viewBox="0 0 1024 1024"><use xlink:href="#sqE"/><g clip-path="url(#sq)"><use xlink:href="#bustWarm"/><use xlink:href="#F3"/></g></symbol>
+    <symbol id="E4" viewBox="0 0 1024 1024"><use xlink:href="#base"/><rect x="100" y="100" width="824" height="824" rx="185" fill="url(#gE2)"/><g clip-path="url(#sq)"><use xlink:href="#bustShape"/><use xlink:href="#F2"/></g></symbol>
+    <symbol id="E5" viewBox="0 0 1024 1024"><use xlink:href="#base"/><rect x="100" y="100" width="824" height="824" rx="185" fill="url(#gGlow)"/><g clip-path="url(#sq)"><use xlink:href="#bustWarm"/><use xlink:href="#F3"/></g></symbol>
+    <symbol id="E6" viewBox="0 0 1024 1024"><use xlink:href="#sqE"/><g clip-path="url(#sq)"><use xlink:href="#bustWarm"/><use xlink:href="#F3"/><use xlink:href="#rim"/></g></symbol>
+    <symbol id="E7" viewBox="0 0 1024 1024"><use xlink:href="#sqE"/><g clip-path="url(#sq)"><g transform="translate(470 640) scale(1.2) translate(-512 -600)"><use xlink:href="#bustWarm"/><use xlink:href="#F3"/></g></g></symbol>
+    <symbol id="E8" viewBox="0 0 1024 1024"><use xlink:href="#base"/><rect x="100" y="100" width="824" height="824" rx="185" fill="#ea5a24"/><g clip-path="url(#sq)"><use xlink:href="#bustShape"/><use xlink:href="#F2"/></g></symbol>
+    <symbol id="E3-dev" viewBox="0 0 1024 1024"><use xlink:href="#E3"/><use xlink:href="#ribbon"/></symbol>
+    <symbol id="E5-dev" viewBox="0 0 1024 1024"><use xlink:href="#E5"/><use xlink:href="#ribbon"/></symbol>
+    <symbol id="E4dev" viewBox="0 0 1024 1024"><use xlink:href="#E4"/><use xlink:href="#ribbon"/></symbol>
+    <symbol id="A-dev" viewBox="0 0 1024 1024"><use xlink:href="#A"/><use xlink:href="#ribbon"/></symbol>
+    <symbol id="B-dev" viewBox="0 0 1024 1024"><use xlink:href="#B"/><use xlink:href="#ribbon"/></symbol>
+    <symbol id="C-dev" viewBox="0 0 1024 1024"><use xlink:href="#C"/><use xlink:href="#ribbon"/></symbol>
+    <symbol id="B1-dev" viewBox="0 0 1024 1024"><use xlink:href="#B1"/><use xlink:href="#ribbon"/></symbol>
+    <symbol id="C3-dev" viewBox="0 0 1024 1024"><use xlink:href="#C3"/><use xlink:href="#ribbon"/></symbol>
+  </defs><use xlink:href="#E4dev" width="1024" height="1024"/></svg>

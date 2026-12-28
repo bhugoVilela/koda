@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-code-folders"
+description = "Enables the code_folders command without any pre-configured scope."
+commands.allow = ["code_folders"]
+
+[[permission]]
+identifier = "deny-code-folders"
+description = "Denies the code_folders command without any pre-configured scope."
+commands.deny = ["code_folders"]

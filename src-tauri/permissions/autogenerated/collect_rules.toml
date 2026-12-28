@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-collect-rules"
+description = "Enables the collect_rules command without any pre-configured scope."
+commands.allow = ["collect_rules"]
+
+[[permission]]
+identifier = "deny-collect-rules"
+description = "Denies the collect_rules command without any pre-configured scope."
+commands.deny = ["collect_rules"]

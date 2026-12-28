@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-claude-trusts-store"
+description = "Enables the claude_trusts_store command without any pre-configured scope."
+commands.allow = ["claude_trusts_store"]
+
+[[permission]]
+identifier = "deny-claude-trusts-store"
+description = "Denies the claude_trusts_store command without any pre-configured scope."
+commands.deny = ["claude_trusts_store"]

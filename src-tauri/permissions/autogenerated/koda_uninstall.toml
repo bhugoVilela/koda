@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-koda-uninstall"
+description = "Enables the koda_uninstall command without any pre-configured scope."
+commands.allow = ["koda_uninstall"]
+
+[[permission]]
+identifier = "deny-koda-uninstall"
+description = "Denies the koda_uninstall command without any pre-configured scope."
+commands.deny = ["koda_uninstall"]

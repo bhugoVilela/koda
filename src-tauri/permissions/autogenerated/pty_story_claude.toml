@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-pty-story-claude"
+description = "Enables the pty_story_claude command without any pre-configured scope."
+commands.allow = ["pty_story_claude"]
+
+[[permission]]
+identifier = "deny-pty-story-claude"
+description = "Denies the pty_story_claude command without any pre-configured scope."
+commands.deny = ["pty_story_claude"]

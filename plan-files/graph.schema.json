@@ -1,0 +1,184 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "A story's subtasks",
+  "type": "object",
+  "required": ["version", "nodes", "edges"],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "nodes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "status", "prs"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "A short slug. Keep it stable: the layout and its folder are keyed by it."
+          },
+          "title": {
+            "type": "string"
+          },
+          "ticket": {
+            "type": "string",
+            "description": "The subtask's Jira key, when it has one."
+          },
+          "status": {
+            "enum": ["todo", "in_progress", "in_review", "done", "blocked"]
+          },
+          "summary": {
+            "type": "string",
+            "description": "One or two lines, shown on the node."
+          },
+          "now": {
+            "type": "string",
+            "description": "One line on where the work is right now, while it moves: shown on the card. Set it with `koda subtask update <id> --now`."
+          },
+          "prs": {
+            "type": "array",
+            "description": "The PRs it needs, per repo in stack order from the bottom.",
+            "items": {
+              "type": "object",
+              "required": ["repo", "title"],
+              "additionalProperties": false,
+              "properties": {
+                "repo": {
+                  "type": "string",
+                  "pattern": "^[\\w.-]+/[\\w.-]+$"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "number": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "Once the PR is opened."
+                },
+                "worktree": {
+                  "type": "string",
+                  "pattern": "^(/|~/).",
+                  "description": "The worktree its branch is checked out in: the folder's absolute path (or ~/…). Record it when you make or use one; the user opens it from the app."
+                }
+              }
+            }
+          },
+          "steps": {
+            "type": "array",
+            "description": "Units of work that aren't PRs, in order. You keep their status.",
+            "items": {
+              "type": "object",
+              "required": ["title", "status"],
+              "additionalProperties": false,
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "status": {
+                  "enum": ["todo", "in_progress", "done", "blocked"],
+                  "description": "blocked: done on our side and waiting on someone else, such as an answer from another team."
+                },
+                "blockedOn": {
+                  "type": "string",
+                  "description": "What a blocked step waits on, like \"design team's answer\"."
+                },
+                "repo": {
+                  "type": "string",
+                  "pattern": "^[\\w.-]+/[\\w.-]+$",
+                  "description": "Where its commits are."
+                },
+                "commits": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Commit shas that did it."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "edges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["from", "to"],
+        "additionalProperties": false,
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "groups": {
+      "type": "array",
+      "description": "Series of subtasks, shown as one card. A node is in at most one group.",
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "nodes"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "nodes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Node ids, in the order they're done."
+          }
+        }
+      }
+    },
+    "areas": {
+      "type": "array",
+      "description": "Frames around what belongs together: a subsystem, a team, a phase. Unlike a group, its cards keep their own place and arrows. Each subtask, group or area is directly in at most one area, so areas nest.",
+      "items": {
+        "type": "object",
+        "required": ["id", "title"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "nodes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Ids of subtasks that aren't in a group (list the group instead)."
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Group ids."
+          },
+          "areas": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Ids of areas inside this one."
+          }
+        }
+      }
+    }
+  }
+}

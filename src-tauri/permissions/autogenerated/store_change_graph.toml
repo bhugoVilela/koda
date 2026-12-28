@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-store-change-graph"
+description = "Enables the store_change_graph command without any pre-configured scope."
+commands.allow = ["store_change_graph"]
+
+[[permission]]
+identifier = "deny-store-change-graph"
+description = "Denies the store_change_graph command without any pre-configured scope."
+commands.deny = ["store_change_graph"]

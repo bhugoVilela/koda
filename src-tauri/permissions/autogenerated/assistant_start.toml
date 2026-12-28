@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-assistant-start"
+description = "Enables the assistant_start command without any pre-configured scope."
+commands.allow = ["assistant_start"]
+
+[[permission]]
+identifier = "deny-assistant-start"
+description = "Denies the assistant_start command without any pre-configured scope."
+commands.deny = ["assistant_start"]

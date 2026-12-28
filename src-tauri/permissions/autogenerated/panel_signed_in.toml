@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-panel-signed-in"
+description = "Enables the panel_signed_in command without any pre-configured scope."
+commands.allow = ["panel_signed_in"]
+
+[[permission]]
+identifier = "deny-panel-signed-in"
+description = "Denies the panel_signed_in command without any pre-configured scope."
+commands.deny = ["panel_signed_in"]

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-assistant-file-bytes"
+description = "Enables the assistant_file_bytes command without any pre-configured scope."
+commands.allow = ["assistant_file_bytes"]
+
+[[permission]]
+identifier = "deny-assistant-file-bytes"
+description = "Denies the assistant_file_bytes command without any pre-configured scope."
+commands.deny = ["assistant_file_bytes"]

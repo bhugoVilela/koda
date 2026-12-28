@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-pty-running"
+description = "Enables the pty_running command without any pre-configured scope."
+commands.allow = ["pty_running"]
+
+[[permission]]
+identifier = "deny-pty-running"
+description = "Denies the pty_running command without any pre-configured scope."
+commands.deny = ["pty_running"]

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-terminal-start-claude"
+description = "Enables the terminal_start_claude command without any pre-configured scope."
+commands.allow = ["terminal_start_claude"]
+
+[[permission]]
+identifier = "deny-terminal-start-claude"
+description = "Denies the terminal_start_claude command without any pre-configured scope."
+commands.deny = ["terminal_start_claude"]

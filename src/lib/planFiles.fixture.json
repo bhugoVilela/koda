@@ -1,0 +1,9 @@
+{
+  "event": "plan-files",
+  "payload": {
+    "id": "p",
+    "seq": 7,
+    "full": false,
+    "files": { "memory.md": "It's \"here\"\n", "status/s1": null }
+  }
+}

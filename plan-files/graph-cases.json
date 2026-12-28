@@ -1,0 +1,1397 @@
+[
+  {
+    "name": "fills in defaults",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": "a",
+          "title": "A",
+          "prs": [
+            {
+              "repo": "o/be",
+              "title": "Endpoint",
+              "number": 12
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "title": "B",
+          "status": "blocked",
+          "ticket": "PAY-1"
+        }
+      ],
+      "edges": [
+        {
+          "from": "a",
+          "to": "b"
+        }
+      ]
+    },
+    "graph": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": "a",
+          "title": "A",
+          "status": "todo",
+          "prs": [
+            {
+              "repo": "o/be",
+              "title": "Endpoint",
+              "number": 12
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "title": "B",
+          "status": "blocked",
+          "prs": [],
+          "ticket": "PAY-1"
+        }
+      ],
+      "edges": [
+        {
+          "from": "a",
+          "to": "b"
+        }
+      ]
+    }
+  },
+  {
+    "name": "drops a null PR number and other nulls",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": "a",
+          "title": "A",
+          "status": null,
+          "prs": [
+            {
+              "repo": "o/fe",
+              "title": "Shell",
+              "number": null
+            }
+          ],
+          "steps": null
+        }
+      ],
+      "edges": [],
+      "groups": null
+    },
+    "graph": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": "a",
+          "title": "A",
+          "status": "todo",
+          "prs": [
+            {
+              "repo": "o/fe",
+              "title": "Shell"
+            }
+          ]
+        }
+      ],
+      "edges": []
+    }
+  },
+  {
+    "name": "keeps text fields, drops an empty ticket, unknown fields and a spec left in graph.json",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": "a",
+          "title": "A",
+          "ticket": "",
+          "summary": "",
+          "plan": "## Plan",
+          "x": 1
+        }
+      ],
+      "edges": [],
+      "extra": true
+    },
+    "graph": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": "a",
+          "title": "A",
+          "status": "todo",
+          "prs": [],
+          "summary": ""
+        }
+      ],
+      "edges": []
+    }
+  },
+  {
+    "name": "keeps a now line, drops an empty one",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": "a",
+          "title": "A",
+          "status": "in_progress",
+          "now": "Writing the tests"
+        },
+        {
+          "id": "b",
+          "title": "B",
+          "now": "  "
+        }
+      ],
+      "edges": []
+    },
+    "graph": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": "a",
+          "title": "A",
+          "status": "in_progress",
+          "prs": [],
+          "now": "Writing the tests"
+        },
+        {
+          "id": "b",
+          "title": "B",
+          "status": "todo",
+          "prs": []
+        }
+      ],
+      "edges": []
+    }
+  },
+  {
+    "name": "reads steps, with defaults and commits",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": "a",
+          "title": "A",
+          "steps": [
+            {
+              "title": "Hooks",
+              "status": "done",
+              "repo": "o/app",
+              "commits": ["a1b2c3d", 3]
+            },
+            {
+              "title": "Gauge",
+              "commits": []
+            }
+          ]
+        }
+      ],
+      "edges": []
+    },
+    "graph": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": "a",
+          "title": "A",
+          "status": "todo",
+          "prs": [],
+          "steps": [
+            {
+              "title": "Hooks",
+              "status": "done",
+              "repo": "o/app",
+              "commits": ["a1b2c3d"]
+            },
+            {
+              "title": "Gauge",
+              "status": "todo"
+            }
+          ]
+        }
+      ],
+      "edges": []
+    }
+  },
+  {
+    "name": "reads groups, dropping subtasks that are gone",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": "a",
+          "title": "A"
+        },
+        {
+          "id": "b",
+          "title": "B"
+        },
+        {
+          "id": "c",
+          "title": "C"
+        }
+      ],
+      "edges": [
+        {
+          "from": "a",
+          "to": "b"
+        }
+      ],
+      "groups": [
+        {
+          "id": "g",
+          "title": "Series",
+          "nodes": ["a", "gone", "b", "a"]
+        },
+        {
+          "id": "empty",
+          "title": "x",
+          "nodes": ["gone"]
+        },
+        {
+          "id": "h",
+          "nodes": ["c"]
+        }
+      ]
+    },
+    "graph": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": "a",
+          "title": "A",
+          "status": "todo",
+          "prs": []
+        },
+        {
+          "id": "b",
+          "title": "B",
+          "status": "todo",
+          "prs": []
+        },
+        {
+          "id": "c",
+          "title": "C",
+          "status": "todo",
+          "prs": []
+        }
+      ],
+      "edges": [
+        {
+          "from": "a",
+          "to": "b"
+        }
+      ],
+      "groups": [
+        {
+          "id": "g",
+          "title": "Series",
+          "nodes": ["a", "b"]
+        },
+        {
+          "id": "h",
+          "title": "",
+          "nodes": ["c"]
+        }
+      ]
+    }
+  },
+  {
+    "name": "not an object",
+    "input": [],
+    "error": "graph.json: expected an object with nodes and edges"
+  },
+  {
+    "name": "nodes not a list",
+    "input": {
+      "version": 1,
+      "edges": []
+    },
+    "error": "graph.json: `nodes` should be a list"
+  },
+  {
+    "name": "node not an object",
+    "input": {
+      "version": 1,
+      "nodes": ["a"],
+      "edges": []
+    },
+    "error": "graph.json: nodes[0] should be an object"
+  },
+  {
+    "name": "node without id",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "title": "A"
+        }
+      ],
+      "edges": []
+    },
+    "error": "graph.json: nodes[0] needs an `id`"
+  },
+  {
+    "name": "node with an empty id",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": "",
+          "title": "A"
+        }
+      ],
+      "edges": []
+    },
+    "error": "graph.json: nodes[0] needs an `id`"
+  },
+  {
+    "name": "reserved id",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": "_plan",
+          "title": "x"
+        }
+      ],
+      "edges": []
+    },
+    "error": "graph.json: node \"_plan\": ids starting with _ are reserved"
+  },
+  {
+    "name": "duplicate id",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": "a",
+          "title": "A"
+        },
+        {
+          "id": "a",
+          "title": "B"
+        }
+      ],
+      "edges": []
+    },
+    "error": "graph.json: two nodes have the id \"a\""
+  },
+  {
+    "name": "node without title",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": "a"
+        }
+      ],
+      "edges": []
+    },
+    "error": "graph.json: node \"a\" needs a `title`"
+  },
+  {
+    "name": "unknown status",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": "a",
+          "title": "A",
+          "status": "wip"
+        }
+      ],
+      "edges": []
+    },
+    "error": "graph.json: node \"a\" has status \"wip\"; use one of todo, in_progress, in_review, done, blocked"
+  },
+  {
+    "name": "ticket not text",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": "a",
+          "title": "A",
+          "ticket": 5
+        }
+      ],
+      "edges": []
+    },
+    "error": "graph.json: node \"a\": `ticket` should be text"
+  },
+  {
+    "name": "plan not text",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": "a",
+          "title": "A",
+          "plan": ["x"]
+        }
+      ],
+      "edges": []
+    },
+    "error": "graph.json: node \"a\": `plan` should be text"
+  },
+  {
+    "name": "prs not a list",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": "a",
+          "title": "A",
+          "prs": {}
+        }
+      ],
+      "edges": []
+    },
+    "error": "graph.json: node \"a\": `prs` should be a list"
+  },
+  {
+    "name": "pr not an object",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": "a",
+          "title": "A",
+          "prs": ["o/be#1"]
+        }
+      ],
+      "edges": []
+    },
+    "error": "graph.json: node \"a\" prs[0] should be an object"
+  },
+  {
+    "name": "pr repo not owner/repo",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": "a",
+          "title": "A",
+          "prs": [
+            {
+              "repo": "be",
+              "title": "x"
+            }
+          ]
+        }
+      ],
+      "edges": []
+    },
+    "error": "graph.json: node \"a\" prs[0] needs `repo` as \"owner/repo\""
+  },
+  {
+    "name": "pr without title",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": "a",
+          "title": "A",
+          "prs": [
+            {
+              "repo": "o/be"
+            }
+          ]
+        }
+      ],
+      "edges": []
+    },
+    "error": "graph.json: node \"a\" prs[0] needs a `title`"
+  },
+  {
+    "name": "pr number zero",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": "a",
+          "title": "A",
+          "prs": [
+            {
+              "repo": "o/be",
+              "title": "x",
+              "number": 0
+            }
+          ]
+        }
+      ],
+      "edges": []
+    },
+    "error": "graph.json: node \"a\" prs[0]: `number` should be the PR's number"
+  },
+  {
+    "name": "pr number fractional",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": "a",
+          "title": "A",
+          "prs": [
+            {
+              "repo": "o/be",
+              "title": "x",
+              "number": 1.5
+            }
+          ]
+        }
+      ],
+      "edges": []
+    },
+    "error": "graph.json: node \"a\" prs[0]: `number` should be the PR's number"
+  },
+  {
+    "name": "pr number as text",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": "a",
+          "title": "A",
+          "prs": [
+            {
+              "repo": "o/be",
+              "title": "x",
+              "number": "3"
+            }
+          ]
+        }
+      ],
+      "edges": []
+    },
+    "error": "graph.json: node \"a\" prs[0]: `number` should be the PR's number"
+  },
+  {
+    "name": "steps not a list",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": "a",
+          "title": "A",
+          "steps": "x"
+        }
+      ],
+      "edges": []
+    },
+    "error": "graph.json: node \"a\": `steps` should be a list"
+  },
+  {
+    "name": "step without title",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": "a",
+          "title": "A",
+          "steps": [
+            {
+              "status": "done"
+            }
+          ]
+        }
+      ],
+      "edges": []
+    },
+    "error": "graph.json: node \"a\" steps[0] needs a `title`"
+  },
+  {
+    "name": "step not an object",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": "a",
+          "title": "A",
+          "steps": ["x"]
+        }
+      ],
+      "edges": []
+    },
+    "error": "graph.json: node \"a\" steps[0] needs a `title`"
+  },
+  {
+    "name": "unknown step status",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": "a",
+          "title": "A",
+          "steps": [
+            {
+              "title": "x",
+              "status": "wip"
+            }
+          ]
+        }
+      ],
+      "edges": []
+    },
+    "error": "graph.json: node \"a\" steps[0] has status \"wip\"; use one of todo, in_progress, done, blocked"
+  },
+  {
+    "name": "step repo not owner/repo",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": "a",
+          "title": "A",
+          "steps": [
+            {
+              "title": "x",
+              "repo": "app"
+            }
+          ]
+        }
+      ],
+      "edges": []
+    },
+    "error": "graph.json: node \"a\" steps[0]: `repo` should be \"owner/repo\""
+  },
+  {
+    "name": "reads a blocked step and what it waits on",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": "a",
+          "title": "A",
+          "steps": [
+            {
+              "title": "Ask the design team",
+              "status": "blocked",
+              "blockedOn": "design team's answer"
+            },
+            {
+              "title": "Wait",
+              "status": "blocked",
+              "blockedOn": ""
+            },
+            {
+              "title": "Ship",
+              "status": "in_progress",
+              "blockedOn": null
+            }
+          ]
+        }
+      ],
+      "edges": []
+    },
+    "graph": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": "a",
+          "title": "A",
+          "status": "todo",
+          "prs": [],
+          "steps": [
+            {
+              "title": "Ask the design team",
+              "status": "blocked",
+              "blockedOn": "design team's answer"
+            },
+            {
+              "title": "Wait",
+              "status": "blocked"
+            },
+            {
+              "title": "Ship",
+              "status": "in_progress"
+            }
+          ]
+        }
+      ],
+      "edges": []
+    }
+  },
+  {
+    "name": "step blockedOn not text",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": "a",
+          "title": "A",
+          "steps": [
+            {
+              "title": "x",
+              "status": "blocked",
+              "blockedOn": ["design"]
+            }
+          ]
+        }
+      ],
+      "edges": []
+    },
+    "error": "graph.json: node \"a\" steps[0]: `blockedOn` should be text"
+  },
+  {
+    "name": "edges not a list",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": "a",
+          "title": "A"
+        }
+      ],
+      "edges": {}
+    },
+    "error": "graph.json: `edges` should be a list"
+  },
+  {
+    "name": "edge malformed",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": "a",
+          "title": "A"
+        },
+        {
+          "id": "b",
+          "title": "B"
+        }
+      ],
+      "edges": [
+        {
+          "from": "a"
+        }
+      ]
+    },
+    "error": "graph.json: edges[0] should be { \"from\": id, \"to\": id }"
+  },
+  {
+    "name": "edge to an unknown node",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": "a",
+          "title": "A"
+        }
+      ],
+      "edges": [
+        {
+          "from": "a",
+          "to": "zzz"
+        }
+      ]
+    },
+    "error": "graph.json: edges[0] names \"zzz\", which isn't a node"
+  },
+  {
+    "name": "edge to itself",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": "a",
+          "title": "A"
+        }
+      ],
+      "edges": [
+        {
+          "from": "a",
+          "to": "a"
+        }
+      ]
+    },
+    "error": "graph.json: edges[0] goes from \"a\" to itself"
+  },
+  {
+    "name": "groups not a list",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": "a",
+          "title": "A"
+        }
+      ],
+      "edges": [],
+      "groups": {}
+    },
+    "error": "graph.json: `groups` should be a list"
+  },
+  {
+    "name": "group without id",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": "a",
+          "title": "A"
+        }
+      ],
+      "edges": [],
+      "groups": [
+        {
+          "title": "x",
+          "nodes": ["a"]
+        }
+      ]
+    },
+    "error": "graph.json: groups[0] needs an `id`"
+  },
+  {
+    "name": "duplicate group id",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": "a",
+          "title": "A"
+        },
+        {
+          "id": "b",
+          "title": "B"
+        }
+      ],
+      "edges": [],
+      "groups": [
+        {
+          "id": "g",
+          "title": "",
+          "nodes": ["a"]
+        },
+        {
+          "id": "g",
+          "title": "",
+          "nodes": ["b"]
+        }
+      ]
+    },
+    "error": "graph.json: two groups have the id \"g\""
+  },
+  {
+    "name": "group nodes not ids",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": "a",
+          "title": "A"
+        }
+      ],
+      "edges": [],
+      "groups": [
+        {
+          "id": "g",
+          "title": "",
+          "nodes": [1]
+        }
+      ]
+    },
+    "error": "graph.json: group \"g\": `nodes` should be a list of node ids"
+  },
+  {
+    "name": "node in two groups",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": "a",
+          "title": "A"
+        },
+        {
+          "id": "b",
+          "title": "B"
+        }
+      ],
+      "edges": [],
+      "groups": [
+        {
+          "id": "g1",
+          "title": "",
+          "nodes": ["a"]
+        },
+        {
+          "id": "g2",
+          "title": "",
+          "nodes": ["a", "b"]
+        }
+      ]
+    },
+    "error": "graph.json: node \"a\" is in two groups, \"g1\" and \"g2\""
+  },
+  {
+    "name": "reads areas, dropping members that are gone and areas left empty",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": "a",
+          "title": "A"
+        },
+        {
+          "id": "b",
+          "title": "B"
+        },
+        {
+          "id": "c",
+          "title": "C"
+        },
+        {
+          "id": "d",
+          "title": "D"
+        }
+      ],
+      "edges": [],
+      "groups": [
+        {
+          "id": "g",
+          "title": "G",
+          "nodes": ["b", "c"]
+        }
+      ],
+      "areas": [
+        {
+          "id": "outer",
+          "title": "Outer",
+          "nodes": ["d"],
+          "areas": ["inner", "ghost"]
+        },
+        {
+          "id": "inner",
+          "title": "Inner",
+          "nodes": ["a", "gone", "a"],
+          "groups": ["g", "nogroup"]
+        },
+        {
+          "id": "empty",
+          "title": "Empty",
+          "nodes": ["gone"]
+        },
+        {
+          "id": "holds-empty",
+          "areas": ["empty"]
+        }
+      ]
+    },
+    "graph": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": "a",
+          "title": "A",
+          "status": "todo",
+          "prs": []
+        },
+        {
+          "id": "b",
+          "title": "B",
+          "status": "todo",
+          "prs": []
+        },
+        {
+          "id": "c",
+          "title": "C",
+          "status": "todo",
+          "prs": []
+        },
+        {
+          "id": "d",
+          "title": "D",
+          "status": "todo",
+          "prs": []
+        }
+      ],
+      "edges": [],
+      "groups": [
+        {
+          "id": "g",
+          "title": "G",
+          "nodes": ["b", "c"]
+        }
+      ],
+      "areas": [
+        {
+          "id": "outer",
+          "title": "Outer",
+          "nodes": ["d"],
+          "areas": ["inner"]
+        },
+        {
+          "id": "inner",
+          "title": "Inner",
+          "nodes": ["a"],
+          "groups": ["g"]
+        }
+      ]
+    }
+  },
+  {
+    "name": "areas not a list",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": "a",
+          "title": "A"
+        }
+      ],
+      "edges": [],
+      "areas": {}
+    },
+    "error": "graph.json: `areas` should be a list"
+  },
+  {
+    "name": "area without id",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": "a",
+          "title": "A"
+        }
+      ],
+      "edges": [],
+      "areas": [
+        {
+          "nodes": ["a"]
+        }
+      ]
+    },
+    "error": "graph.json: areas[0] needs an `id`"
+  },
+  {
+    "name": "duplicate area id",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": "a",
+          "title": "A"
+        },
+        {
+          "id": "b",
+          "title": "B"
+        }
+      ],
+      "edges": [],
+      "areas": [
+        {
+          "id": "x",
+          "nodes": ["a"]
+        },
+        {
+          "id": "x",
+          "nodes": ["b"]
+        }
+      ]
+    },
+    "error": "graph.json: two areas have the id \"x\""
+  },
+  {
+    "name": "area nodes not ids",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": "a",
+          "title": "A"
+        }
+      ],
+      "edges": [],
+      "areas": [
+        {
+          "id": "x",
+          "nodes": [1]
+        }
+      ]
+    },
+    "error": "graph.json: area \"x\": `nodes` should be a list of node ids"
+  },
+  {
+    "name": "area groups not ids",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": "a",
+          "title": "A"
+        }
+      ],
+      "edges": [],
+      "areas": [
+        {
+          "id": "x",
+          "groups": "g"
+        }
+      ]
+    },
+    "error": "graph.json: area \"x\": `groups` should be a list of group ids"
+  },
+  {
+    "name": "area lists a node that's in a series",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": "a",
+          "title": "A"
+        },
+        {
+          "id": "b",
+          "title": "B"
+        }
+      ],
+      "edges": [],
+      "groups": [
+        {
+          "id": "g",
+          "title": "G",
+          "nodes": ["a", "b"]
+        }
+      ],
+      "areas": [
+        {
+          "id": "x",
+          "nodes": ["a"]
+        }
+      ]
+    },
+    "error": "graph.json: node \"a\" is in group \"g\": put the group in area \"x\" instead"
+  },
+  {
+    "name": "node in two areas",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": "a",
+          "title": "A"
+        }
+      ],
+      "edges": [],
+      "areas": [
+        {
+          "id": "x",
+          "nodes": ["a"]
+        },
+        {
+          "id": "y",
+          "nodes": ["a"]
+        }
+      ]
+    },
+    "error": "graph.json: node \"a\" is in two areas, \"x\" and \"y\""
+  },
+  {
+    "name": "area in two areas",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": "a",
+          "title": "A"
+        }
+      ],
+      "edges": [],
+      "areas": [
+        {
+          "id": "x",
+          "areas": ["z"]
+        },
+        {
+          "id": "y",
+          "areas": ["z"]
+        },
+        {
+          "id": "z",
+          "nodes": ["a"]
+        }
+      ]
+    },
+    "error": "graph.json: area \"z\" is in two areas, \"x\" and \"y\""
+  },
+  {
+    "name": "areas inside each other",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": "a",
+          "title": "A"
+        }
+      ],
+      "edges": [],
+      "areas": [
+        {
+          "id": "x",
+          "nodes": ["a"],
+          "areas": ["y"]
+        },
+        {
+          "id": "y",
+          "areas": ["x"]
+        }
+      ]
+    },
+    "error": "graph.json: area \"x\" is inside itself"
+  },
+  {
+    "name": "area inside itself",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": "a",
+          "title": "A"
+        }
+      ],
+      "edges": [],
+      "areas": [
+        {
+          "id": "x",
+          "nodes": ["a"],
+          "areas": ["x"]
+        }
+      ]
+    },
+    "error": "graph.json: area \"x\" is inside itself"
+  },
+  {
+    "name": "invalid JSON",
+    "input": "{ nope",
+    "error": "graph.json isn't valid JSON"
+  },
+  {
+    "name": "keeps a PR's worktree",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": "a",
+          "title": "A",
+          "prs": [
+            {
+              "repo": "o/fe",
+              "title": "Drawer",
+              "number": 7,
+              "worktree": "/Users/me/code/fe-drawer"
+            },
+            {
+              "repo": "o/fe",
+              "title": "Lines",
+              "worktree": "~/code/fe-lines"
+            },
+            {
+              "repo": "o/be",
+              "title": "Endpoint",
+              "worktree": null
+            }
+          ]
+        }
+      ],
+      "edges": []
+    },
+    "graph": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": "a",
+          "title": "A",
+          "status": "todo",
+          "prs": [
+            {
+              "repo": "o/fe",
+              "title": "Drawer",
+              "number": 7,
+              "worktree": "/Users/me/code/fe-drawer"
+            },
+            {
+              "repo": "o/fe",
+              "title": "Lines",
+              "worktree": "~/code/fe-lines"
+            },
+            {
+              "repo": "o/be",
+              "title": "Endpoint"
+            }
+          ]
+        }
+      ],
+      "edges": []
+    }
+  },
+  {
+    "name": "refuses a relative worktree",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": "a",
+          "title": "A",
+          "prs": [
+            {
+              "repo": "o/fe",
+              "title": "x",
+              "worktree": "code/fe"
+            }
+          ]
+        }
+      ],
+      "edges": []
+    },
+    "error": "graph.json: node \"a\" prs[0]: `worktree` should be the folder's absolute path"
+  },
+  {
+    "name": "refuses a worktree that isn't text",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": "a",
+          "title": "A",
+          "prs": [
+            {
+              "repo": "o/fe",
+              "title": "x",
+              "worktree": 3
+            }
+          ]
+        }
+      ],
+      "edges": []
+    },
+    "error": "graph.json: node \"a\" prs[0]: `worktree` should be the folder's absolute path"
+  },
+  {
+    "name": "refuses a bare ~ as a worktree",
+    "input": {
+      "version": 1,
+      "nodes": [
+        {
+          "id": "a",
+          "title": "A",
+          "prs": [
+            {
+              "repo": "o/fe",
+              "title": "x",
+              "worktree": "~/"
+            }
+          ]
+        }
+      ],
+      "edges": []
+    },
+    "error": "graph.json: node \"a\" prs[0]: `worktree` should be the folder's absolute path"
+  }
+]

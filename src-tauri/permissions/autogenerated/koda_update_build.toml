@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-koda-update-build"
+description = "Enables the koda_update_build command without any pre-configured scope."
+commands.allow = ["koda_update_build"]
+
+[[permission]]
+identifier = "deny-koda-update-build"
+description = "Denies the koda_update_build command without any pre-configured scope."
+commands.deny = ["koda_update_build"]

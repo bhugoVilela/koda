@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-koda-install"
+description = "Enables the koda_install command without any pre-configured scope."
+commands.allow = ["koda_install"]
+
+[[permission]]
+identifier = "deny-koda-install"
+description = "Denies the koda_install command without any pre-configured scope."
+commands.deny = ["koda_install"]

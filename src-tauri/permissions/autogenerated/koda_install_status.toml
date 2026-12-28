@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-koda-install-status"
+description = "Enables the koda_install_status command without any pre-configured scope."
+commands.allow = ["koda_install_status"]
+
+[[permission]]
+identifier = "deny-koda-install-status"
+description = "Denies the koda_install_status command without any pre-configured scope."
+commands.deny = ["koda_install_status"]

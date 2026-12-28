@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-koda-reply"
+description = "Enables the koda_reply command without any pre-configured scope."
+commands.allow = ["koda_reply"]
+
+[[permission]]
+identifier = "deny-koda-reply"
+description = "Denies the koda_reply command without any pre-configured scope."
+commands.deny = ["koda_reply"]

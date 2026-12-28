@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-env-reload"
+description = "Enables the env_reload command without any pre-configured scope."
+commands.allow = ["env_reload"]
+
+[[permission]]
+identifier = "deny-env-reload"
+description = "Denies the env_reload command without any pre-configured scope."
+commands.deny = ["env_reload"]

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-make-code-folder"
+description = "Enables the make_code_folder command without any pre-configured scope."
+commands.allow = ["make_code_folder"]
+
+[[permission]]
+identifier = "deny-make-code-folder"
+description = "Denies the make_code_folder command without any pre-configured scope."
+commands.deny = ["make_code_folder"]

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-panel-go"
+description = "Enables the panel_go command without any pre-configured scope."
+commands.allow = ["panel_go"]
+
+[[permission]]
+identifier = "deny-panel-go"
+description = "Denies the panel_go command without any pre-configured scope."
+commands.deny = ["panel_go"]

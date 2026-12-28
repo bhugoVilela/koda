@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-store-record-github"
+description = "Enables the store_record_github command without any pre-configured scope."
+commands.allow = ["store_record_github"]
+
+[[permission]]
+identifier = "deny-store-record-github"
+description = "Denies the store_record_github command without any pre-configured scope."
+commands.deny = ["store_record_github"]
