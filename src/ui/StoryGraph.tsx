@@ -278,7 +278,7 @@ export function StoryGraph({
   const tookOver = useCallback(() => crosser.touched(id), [crosser, id]);
   const flight = useFlight(tookOver);
   const { flyTo, hold, touched: touchedView, asked, touchedAt } = flight;
-  const { spotlight, ripple, quiet, lit, layer: spotlightLayer } = useSpotlight(flight);
+  const { find, spotlight, ripple, quiet, lit, layer: spotlightLayer } = useSpotlight(flight);
   const plane = usePlane(crosser, id, { halt: flight.halt, ripple, quiet });
 
   // Never laid out (a plan set up outside the app, or Claude's first graph): tidied once its cards are measured.
@@ -649,7 +649,7 @@ export function StoryGraph({
 
   // Work on this, asked for from elsewhere (Address comments on a PR this plan owns).
 
-  // Asked to show a card (from a PR's menu, a jump key): fly to it, or its series, once it's drawn.
+  // Asked to show a card (from a PR's menu, a jump key): fly to it, or its row in a series, once it's drawn.
   const focusAsked = useStore((s) => (s.r.graphFocus?.story === id ? s.r.graphFocus : null));
   useEffect(() => {
     if (!focusAsked) return;
@@ -664,16 +664,18 @@ export function StoryGraph({
     // Not drawn yet, or a new card still where it's measured, not where it goes: `nodes` changes when it is.
     const card = flow.getInternalNode(flowId);
     if (!card?.measured?.width || card.style?.visibility === "hidden") return;
+    // Just put in a series, or taken out of one: it's drawn there in a moment, and the card measured again.
+    const at = find(node);
+    if (at?.card !== flowId) return;
     done();
     asked(); // I asked to be here: new cards don't take the view away
-    const { x, y } = card.internals.positionAbsolute;
-    const box = { x, y, width: card.measured.width, height: card.measured.height ?? 0 };
-    if (crosser.aim(id, flowId, cameraOn([box], box))) return; // from another plan
-    if (spotlight([flowId])) onThere?.();
-  }, [id, focusAsked, graph, nodes, flow, crosser, spotlight, asked]);
+    if (crosser.aim(id, node, cameraOn([at.box], at.box))) return; // from another plan
+    if (spotlight([node])) onThere?.();
+  }, [id, focusAsked, graph, nodes, flow, crosser, find, spotlight, asked]);
 
   // Arrows at the edge for cards out of view whose Claude waits for me, stopped on an error or
-  // has a new reply. A click goes there, and an open drawer switches to that Claude; with several, it stays as it is.
+  // has a new reply. A click goes there, and an open drawer switches to that Claude; for a series, to its first subtask that has something. With several
+  // cards, all come into view and the drawer stays as it is.
   const { sessions, statuses } = loaded;
   const arrows = useMemo(() => planArrows({ graph, sessions, statuses }), [graph, sessions, statuses]);
   const goToCards = useCallback(
@@ -681,9 +683,8 @@ export function StoryGraph({
       // Several cards at once aren't one to come back to.
       if (cards.length === 1) jumped(id, cards[0].claudes[0]);
       asked();
-      spotlight(cards.map((c) => c.id));
-      const claudes = cards.flatMap((c) => c.claudes);
-      if (claudes.length === 1) void switchDrawer(id, claudes[0], true);
+      spotlight(cards.map((c) => c.claudes[0]));
+      if (cards.length === 1) void switchDrawer(id, cards[0].claudes[0], true);
     },
     [id, spotlight, asked],
   );
@@ -1410,7 +1411,7 @@ function SeriesCard({ data, selected }: NodeProps<SeriesNode>) {
   const other: Direction = direction === "vertical" ? "horizontal" : "vertical";
   return (
     <div
-      className={`series ${direction} ${selected ? "selected" : ""} ${done === members.length ? "all-done" : ""} ${members.some((m) => m.id === data.claudeOpen) ? "claude-open" : ""}`}
+      className={`series ${direction} ${selected ? "selected" : ""} ${done === members.length ? "all-done" : ""}`}
       style={direction === "vertical" ? { width: NODE_W } : undefined}
     >
       <Handle type="target" position={Position.Left} isConnectable={false} />
@@ -1583,7 +1584,7 @@ function SubtaskBody({
   );
   if (step !== undefined) {
     return (
-      <div className={`${cls} member`} style={style} {...hover}>
+      <div className={`${cls} member`} data-row={node.id} style={style} {...hover}>
         <StepNumber n={step} status={node.status} />
         <div className="member-body">{body}</div>
         {more}

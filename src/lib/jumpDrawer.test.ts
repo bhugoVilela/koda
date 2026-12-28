@@ -29,7 +29,7 @@ vi.mock("./native", async (original) => ({
 }));
 vi.mock("@tauri-apps/api/path", () => ({ homeDir: async () => "/home" }));
 vi.stubGlobal("window", { setTimeout, clearTimeout });
-const { jumped, jumpTo, openTaskClaude, switchDrawer } = await import("./views");
+const { goToNeeding, jumped, jumpTo, openTaskClaude, switchDrawer } = await import("./views");
 const { drawerState, PLANNER, refreshStory, setDrawer } = await import("./stories");
 const { getState, setPersisted, setRuntime } = await import("./store");
 
@@ -124,6 +124,18 @@ it("an open drawer follows what else goes to a card without a Claude", async () 
   setDrawer("p", { launch: null, card: undefined, hidden: true });
   await switchDrawer("p", "b");
   expect(drawerState("p").card).toBeUndefined();
+});
+
+it("a series with several that need me: an open drawer goes to the first, a closed one stays closed", async () => {
+  const needing = { id: "group:s", title: "s", kind: "waiting", why: "", claudes: ["a", "b"], story: "p", key: "" };
+  goToNeeding(needing as Parameters<typeof goToNeeding>[0]);
+  await wait(50);
+  expect(shown()).toBe("a1");
+  await click("a");
+  setDrawer("p", { hidden: true });
+  goToNeeding(needing as Parameters<typeof goToNeeding>[0]);
+  await wait(50);
+  expect(drawerState("p").hidden).toBe(true);
 });
 
 it("a Claude still starting doesn't take the drawer from the card I jumped to", async () => {

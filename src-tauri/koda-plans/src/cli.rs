@@ -67,8 +67,8 @@ enum Command {
         no_open: bool,
     },
     /// Open the plan as a tab in Koda (the app must be running). With SUBTASK,
-    /// show the user that subtask: the graph flies to its card (its series'
-    /// card, for one in a series) and spotlights it, and an open drawer switches
+    /// show the user that subtask: the graph flies to its card (its row,
+    /// for one in a series) and spotlights it, and an open drawer switches
     /// to its conversation. Use it when the user asks to see a subtask, in this
     /// plan or, with `--plan`, another.
     Open {

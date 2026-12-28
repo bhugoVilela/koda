@@ -31,7 +31,7 @@ While the floating terminal has the keyboard, ⌃L, ⌃H, ⌃N, ⌃O, ⌃I, ⌃P
 | Show or Hide Jira | Show or hide Jira in the side panel, where you left it | ⌘J |
 | Show or Hide Terminal | Show or hide the terminal: your shell, over any page | ⌃\ |
 | New Terminal Tab | Open a new tab in the terminal | ⌘T |
-| Next Claude Needing You | Go to the next card whose Claude waits for you, stopped on an error or replied, in any open plan | ⌃N |
+| Next Claude Needing You | Go to the next subtask whose Claude waits for you, stopped on an error or replied, in any open plan | ⌃N |
 | Show the Planner | Go to the Planner's card in the plan in front, and to its conversation if the drawer is open | ⌃. |
 | Tidy Up | Fix the spacing in the graph of the plan in front, keeping the order of its cards and areas | ⌘F |
 | Show or Hide Assistant | Ask the assistant, or tell it what to do | ⌘K |

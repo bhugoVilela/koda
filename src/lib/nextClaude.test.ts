@@ -9,7 +9,7 @@ vi.mock("./native", async (original) => ({
 vi.stubGlobal("window", { setTimeout: () => 0, clearTimeout: () => undefined });
 
 import { planArrows } from "./edgeArrows";
-import { needing, nextNeeding, NOT_BEEN, type Needing } from "./nextClaude";
+import { needing, needingEach, nextNeeding, NOT_BEEN, type Needing } from "./nextClaude";
 import { runAsked } from "./runActions";
 import { getState, setPersisted, setRuntime } from "./store";
 import { changedDrawer, type LoadedStory, parseGraph, PLANNER, type SessionState } from "./stories";
@@ -55,7 +55,7 @@ function plan(claudes: Record<string, Claude | null>, groups: Record<string, str
 }
 const ids = (cards: Needing[]) => cards.map((c) => c.id);
 
-describe("the cards it goes through", () => {
+describe("the cards with something for me", () => {
   const mixed = plan({
     newReply: ["done", 1],
     oldReply: ["done", 50],
@@ -85,6 +85,32 @@ describe("the cards it goes through", () => {
       ["group:s", ["b"]],
       ["d", ["d"]],
     ]);
+  });
+});
+
+describe("the subtasks it goes through", () => {
+  it("are each of a series, in its order, where its card would be", () => {
+    const p = plan(
+      { late: ["waiting", 1], c: ["waiting", 9], a: ["waiting", 2], b: ["working", 1], mid: ["waiting", 5] },
+      { s: ["a", "b", "c"] },
+    );
+    expect(ids(needing("p", p, NOW))).toEqual(["group:s", "mid", "late"]);
+    expect(ids(needingEach("p", p, NOW))).toEqual(["a", "c", "mid", "late"]);
+    // Its arrow, or its plan's chip, goes to the same one first.
+    expect(needing("p", p, NOW)[0].claudes).toEqual(["a", "c"]);
+  });
+
+  it("are the most pressing first, in a series too, and a reply there isn't left out", () => {
+    const p = plan({ a: ["done", 90], b: ["waiting", 1], x: ["waiting", 5], y: ["error", 1] }, { s: ["a", "b"] });
+    expect(ids(needingEach("p", p, NOW))).toEqual(["x", "b", "y", "a"]);
+  });
+
+  it("don't mix two series whose Claudes have needed me equally long", () => {
+    const p = plan(
+      { a: ["done", 5], b: ["done", 5], c: ["done", 5], d: ["done", 5] },
+      { s: ["a", "c"], t: ["b", "d"] },
+    );
+    expect(ids(needingEach("p", p, NOW))).toEqual(["a", "c", "b", "d"]);
   });
 });
 
@@ -204,6 +230,19 @@ describe("the actions", () => {
       expect(Array.from({ length: 5 }, go)).toEqual(["p2 b", "p2 a", "p1 x", "p3 y", "p1 x"]);
       // A closed drawer stays closed.
       expect(Object.values(getState().r.planDrawer).map((d) => d.hidden)).toEqual([true, true, true]);
+    });
+
+    it("steps through a series one at a time, with single cards and other plans", () => {
+      const p1 = plan({ x: ["waiting", 9], b: ["waiting", 1], a: ["waiting", 3] }, { s: ["a", "b"] });
+      open({ p1, p2: plan({ c: ["done", 1], d: ["done", 2] }, { t: ["c", "d"] }) }, "story:p1");
+      for (const id of ["p1", "p2"]) drawer(id, null, true);
+      expect(Array.from({ length: 6 }, go)).toEqual(["p1 x", "p1 a", "p1 b", "p2 c", "p2 d", "p2 c"]);
+    });
+
+    it("goes on in the series from the one whose Claude is open", () => {
+      open({ p: plan({ a: ["waiting", 1], b: ["waiting", 2] }, { s: ["a", "b"] }) }, "story:p");
+      drawer("p", "a");
+      expect(go()).toBe("p b");
     });
 
     it("skips the Planner only while the conversation in the drawer is the one that needs me", () => {

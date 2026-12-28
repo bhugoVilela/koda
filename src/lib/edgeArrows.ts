@@ -42,7 +42,7 @@ export interface ArrowCard {
   kind: ArrowKind;
   /** For the tooltip: why, and in which area. */
   why: string;
-  /** The subtasks whose Claudes it's for: several only in a series. PLANNER for the plan's own. */
+  /** The subtasks whose Claudes it's for: several only in a series, in its order. PLANNER for the plan's own. */
   claudes: string[];
 }
 
@@ -88,14 +88,14 @@ export function arrowCards(
         return card(n.id, n.title, [n], area);
       }),
     ...(graph.groups ?? []).flatMap((g) => {
-      const members = graph.nodes.filter((n) => g.nodes.includes(n.id));
+      const members = g.nodes.flatMap((id) => graph.nodes.find((n) => n.id === id) ?? []);
       const area = graph.areas?.find((a) => a.groups?.includes(g.id));
       return card(groupKey(g.id), g.title || "Untitled group", members, area);
     }),
   ];
 }
 
-/** A plan's cards with something for me: those that get an arrow, and those Next Claude Needing You goes through. */
+/** A plan's cards with something for me: those that get an arrow. */
 export function planArrows(plan: Pick<LoadedStory, "graph" | "sessions" | "statuses">, now = Date.now()): ArrowCard[] {
   const activity = graphActivity(plan, now);
   const errors = graphErrors(plan, now);

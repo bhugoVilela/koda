@@ -21,7 +21,7 @@ import {
   terminalOpenClaude,
 } from "./native";
 import { FLIGHT_MS } from "./flight";
-import { type Needing, needing, nextNeeding, NOT_BEEN } from "./nextClaude";
+import { type Needing, needingEach, nextNeeding, NOT_BEEN } from "./nextClaude";
 import { type Jump, type JumpMove, moveJump, NO_JUMPS, STAY_MS, visit } from "./jumpList";
 import { historyOf, panelMoves, siteOf, withHistory } from "./panelHistory";
 import { ensureWorktree, expandHome } from "./repos";
@@ -859,8 +859,8 @@ export function showPlanner(story: string) {
 let been = NOT_BEEN;
 
 /**
- * Next Claude Needing You: go to the next card with something for me, as a click on its edge arrow does, in the plan
- * in front or else another open one. Returns the card, or null, and nothing moves, when there's none.
+ * Next Claude Needing You: go to the next subtask with something for me, each of a series in turn, in the plan in front
+ * or else another open one. Returns it, or null, and nothing moves, when there's none.
  */
 export function goToNextNeeding(): Needing | null {
   const { tabs, activeTab, storyFiles } = getState().r;
@@ -868,7 +868,7 @@ export function goToNextNeeding(): Needing | null {
   const front = open.find((id) => activeTab === `story:${id}`);
   const plans = front ? [front, ...open.filter((id) => id !== front)] : open;
   const now = Date.now();
-  const cards = plans.flatMap((id) => (storyFiles[id] ? needing(id, storyFiles[id], now) : []));
+  const cards = plans.flatMap((id) => (storyFiles[id] ? needingEach(id, storyFiles[id], now) : []));
   const next = nextNeeding(cards, been, front ? { story: front, node: needingInDrawer(front) } : null);
   if (!next) return null;
   been = next.been;
@@ -876,10 +876,10 @@ export function goToNextNeeding(): Needing | null {
   return next.card;
 }
 
-/** To a card with something for me, in any open plan. An open drawer switches to its Claude; with several, in a series, it stays as it is. */
+/** To a card with something for me, in any open plan: in a series, its first subtask that has. An open drawer switches to its Claude. */
 export function goToNeeding({ story, claudes }: Needing) {
   flyToCard(story, claudes[0]);
-  if (claudes.length === 1) void withDrawer(story, switchDrawer(story, claudes[0], true));
+  void withDrawer(story, switchDrawer(story, claudes[0], true));
 }
 
 /**

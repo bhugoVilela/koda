@@ -14,7 +14,7 @@ export interface PlanChip {
   /** Its most pressing kind, and how many cards are of it: "2 need you". The rest is in the tooltip. */
   kind: ArrowKind;
   says: string;
-  /** All that need me, in the order Next Claude Needing You goes through them: a click goes to the first. */
+  /** All that need me, a series as one: a click goes to the first, where Next Claude Needing You would start there. */
   cards: Needing[];
 }
 export type Side = "left" | "right";

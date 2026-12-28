@@ -4590,16 +4590,20 @@ svg.step-number path {
   border-color: var(--bad);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--bad) 20%, transparent);
 }
-/* Its Claude is open in the drawer: a halo, over whatever state it's in. In a series, the series' card wears it. */
-.subtask.claude-open,
-.series.claude-open {
+/* Its Claude is open in the drawer: a halo, over whatever state it's in. In a series, its row wears it. */
+.subtask.claude-open {
   border-color: var(--accent);
   box-shadow:
     0 0 0 1.5px var(--accent),
     0 0 0 7px color-mix(in srgb, var(--accent) 22%, transparent);
 }
-.subtask.member.claude-open {
-  box-shadow: none;
+/* Over the rows beside it, with corners like a card's. */
+.series-member:has(> .claude-open) {
+  z-index: 1;
+}
+.subtask.member.claude-open,
+.series-member:last-child .subtask.member.claude-open {
+  border-radius: 9px;
 }
 
 /* The spotlight (ui/spotlight.tsx): a box over every card, then the lit ones, then their veils and rings. */

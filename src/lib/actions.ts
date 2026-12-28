@@ -419,7 +419,7 @@ export const ACTIONS = [
   action({
     id: "next-claude-needing-you",
     title: "Next Claude Needing You",
-    description: "Go to the next card whose Claude waits for you, stopped on an error or replied, in any open plan",
+    description: "Go to the next subtask whose Claude waits for you, stopped on an error or replied, in any open plan",
     menu: { in: "view", group: 3 },
     shortcut: "Ctrl+N",
     leaveToTerminals: "default-shortcut",

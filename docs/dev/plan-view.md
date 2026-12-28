@@ -25,7 +25,7 @@ The code says "story" for plan and "node" for subtask. A "card" is a subtask on 
 | Which arrows are drawn | `visibleEdges` (leaves out those another path implies) and `areaEdges` (joins those crossing an area's border) in `stories.ts` |
 | How arrows run | `src/lib/bus.ts`, drawn by `BusArrow` in `StoryGraph.tsx` |
 | New cards arriving together | `src/lib/arrivals.ts` for the timing; the arrival effects in `StoryGraph.tsx` |
-| The camera | `src/lib/flight.ts` for the path, `src/ui/useFlight.ts` to fly it, `src/ui/spotlight.tsx` for the dimming and the ring |
+| The camera | `src/lib/flight.ts` for the path, `src/ui/useFlight.ts` to fly it, `src/ui/spotlight.tsx` for the dimming and the ring; where a series' row is, `src/lib/rowBox.ts` |
 | Jumps between plans | `src/lib/crossing.ts` for the path, `src/lib/crosser.ts` to play it, `src/ui/useCrosser.ts` |
 | Where a jump goes, and what the drawer does | `src/lib/views.ts`: `openInPlan`, `showSubtask`, `jumpTo`, `goToNeeding`, `switchDrawer` |
 | Ctrl-O, Ctrl-I and Ctrl-P | `src/lib/jumpList.ts` for the list; `jumped`, `cardImOn` and `jumpTo` in `views.ts` |
@@ -48,6 +48,8 @@ The code says "story" for plan and "node" for subtask. A "card" is a subtask on 
 - **The user's hand wins.** Touching the view stops a flight where it is. Anything else that moves the view must call `touched` from `useFlight` first, as the arrow keys do.
 - **Two ways to ask for something from outside the graph.** Set `graphFocus` in the store (fly to a card) or `graphAsked` (fit, tidy up); the graph acts once its cards are drawn and clears it.
 - **An open drawer follows a jump; most jumps leave a closed one closed.** Clicking a card or Open in plan opens it, and so do the jump keys when the card has a Claude.
+- **A jump lands on the subtask.** In a series that's its row: the camera centres on it, and the ring and the halo go round it, while its whole card stays lit. A row isn't a React Flow node, so `find` in `spotlight.tsx` reads its place from the page (`data-row`).
+- **Next Claude Needing You goes through subtasks, chips through cards.** `needingEach` takes a series' subtasks one by one, in its order; `needing` and the edge arrows count the series as one, and go to its first. Both start at the same one. A question comes before an error and an error before a reply, in a series too.
 - **Whatever puts the drawer on another card calls `jumped`,** or Ctrl-O won't know I was there. Tab switches need nothing: `views.ts` watches the tab in front. A jump that switches tabs before it calls `jumped` first takes `cardImOn()` and passes it as `from`.
 - **Reduced motion** (`reducedMotion()`) replaces flights with a jump. New animations need the same.
 
