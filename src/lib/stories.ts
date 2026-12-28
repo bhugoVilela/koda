@@ -1805,6 +1805,18 @@ export function stackOwner(keys: string[], owners: Record<string, PrOwner[]>): P
   return best?.owner ?? null;
 }
 
+/**
+ * The plan subtask that gets one PR's findings: the one that lists the PR.
+ * Several of them: stackOwner's rule, among those. None: the stack's owner.
+ */
+export function findingsOwner(key: string, stack: string[], owners: Record<string, PrOwner[]>): PrOwner | null {
+  const own = owners[key.toLowerCase()] ?? [];
+  if (!own.length) return stackOwner(stack, owners);
+  const isOwn = (o: PrOwner) => own.some((x) => x.story === o.story && x.node === o.node);
+  const among = Object.fromEntries(Object.entries(owners).map(([k, list]) => [k, list.filter(isOwn)]));
+  return stackOwner(stack, among) ?? own[0];
+}
+
 let graphsInFlight = false;
 const graphTexts = new Map<string, string | null>();
 

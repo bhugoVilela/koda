@@ -52,6 +52,7 @@ A PR's key is `owner/repo#123`. A "round" is one finished review; a "finding" is
 - **Colleagues' comments outside the diff are judged by the reviewer too** (a review's own text, the conversation); the ones on lines by their threads, as for No rush. One that's open or unclear stops the suggestion, and so does one written after the round read the discussion, until the next follow-up. CI often posts as a person: the reviewer marks such text automated, and later posts by someone whose comments were all automated don't count. None of this moves a card to another column.
 - **The suggestion is for the commit the round read.** A code push, or a new comment of mine, takes it away. Only the base branch coming in doesn't, as with Re-approve.
 - **Address comments sends to the Claude that owns the PR** in a plan, or to a new one in a worktree for the stack. It's asked to show what it would push and reply before doing it.
+- **Findings go to the Claude of the subtask that lists that PR** (`findingsOwner` in `stories.ts`), even when others own the rest of its stack. Address comments hands over the whole stack, so it goes to the stack's owner (`stackOwner`).
 
 ## Gotchas
 

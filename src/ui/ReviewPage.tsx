@@ -18,7 +18,7 @@ import { DEFAULT_FINDINGS_PROMPT, sendFindings, stackOf } from "../lib/address";
 import { colleaguesWaiting, OUTCOME_LABEL } from "../lib/commentChecks";
 import { rundown } from "../lib/reviewer";
 import { isDismissed, restoreFinding, settleOffer } from "../lib/reviewEdits";
-import { stackOwner } from "../lib/stories";
+import { findingsOwner } from "../lib/stories";
 import { getState, keepingPanel, setRuntime, toast, useStore } from "../lib/store";
 import { shortSha } from "../lib/text";
 import type { Finding, PrKey, PrSnapshot, Round } from "../lib/types";
@@ -666,7 +666,8 @@ function tickedFindings(round: Round, key: PrKey) {
 /**
  * On my own PR: a prompt to Claude (prefilled, editable) and Send to Claude,
  * which sends it with the ticked findings to the Claude of the subtask that
- * owns the PR, else to a new Claude in a worktree, like Address comments.
+ * lists this PR, else the one that owns its stack, else to a new Claude in a
+ * worktree.
  * Posting them as comments stays in the menu.
  */
 function ClaudeBar({ pr, round }: { pr: PrSnapshot; round: Round }) {
@@ -680,7 +681,8 @@ function ClaudeBar({ pr, round }: { pr: PrSnapshot; round: Round }) {
   const prompt = useStore((s) => s.r.findingPrompts[pr.key] ?? DEFAULT_FINDINGS_PROMPT);
   const mine = useStore((s) => s.p.myPrs);
   const owners = usePrOwners();
-  const owner = stackOwner(
+  const owner = findingsOwner(
+    pr.key,
     stackOf(pr, mine).map((x) => x.key),
     owners,
   );

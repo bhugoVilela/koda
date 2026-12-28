@@ -39,6 +39,7 @@ import {
   placeNodes,
   prDot,
   prOwners,
+  findingsOwner,
   stackOwner,
   seriesOrder,
   taskRepos,
@@ -390,6 +391,24 @@ describe("stackOwner", () => {
     expect(stackOwner(["o/r#1", "o/r#3"], owners)?.node).toBe("b");
     expect(stackOwner(["O/R#3"], owners)?.node).toBe("b");
     expect(stackOwner(["o/r#9"], owners)).toBeNull();
+  });
+});
+
+describe("findingsOwner", () => {
+  const o = (node: string) => ({ story: "p", plan: "P", node, title: node });
+  const stack = ["O/r#1", "O/r#2", "O/r#3"];
+  it("picks each PR's own subtask in a stack of several", () => {
+    const owners = { "o/r#1": [o("a")], "o/r#2": [o("b")], "o/r#3": [o("c")] };
+    expect(stack.map((key) => findingsOwner(key, stack, owners)?.node)).toEqual(["a", "b", "c"]);
+  });
+  it("falls back to the stack's owner for a PR no subtask lists", () => {
+    const owners = { "o/r#1": [o("a")], "o/r#3": [o("c")] };
+    expect(findingsOwner("O/r#2", stack, owners)?.node).toBe("c");
+    expect(findingsOwner("O/r#2", stack, {})).toBeNull();
+  });
+  it("among several listing the PR, picks the one with most of the stack, never another", () => {
+    const owners = { "o/r#1": [o("a"), o("b")], "o/r#2": [o("b"), o("c")], "o/r#3": [o("c")] };
+    expect(findingsOwner("O/r#1", stack, owners)?.node).toBe("b");
   });
 });
 

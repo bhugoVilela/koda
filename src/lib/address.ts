@@ -322,9 +322,9 @@ export function stackOf(pr: PrSnapshot, mine: Record<PrKey, PrSnapshot>): PrSnap
 }
 
 /**
- * Send ticked findings on my own PR to Claude, routed like Address comments:
- * to the Claude of the subtask that owns the PR (`owner`), or to a new Claude
- * in a worktree for its stack. Marks them sent when it gets there.
+ * Send ticked findings on my own PR to Claude: to the Claude of the subtask
+ * that gets them (`owner`, see findingsOwner), or to a new Claude in a
+ * worktree for its stack. Marks them sent when it gets there.
  */
 export async function sendFindings(opts: {
   pr: PrSnapshot;
