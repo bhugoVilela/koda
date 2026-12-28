@@ -13,11 +13,11 @@ export function reapprovalLabel(check: ReapprovalCheck): { text: string; tone: "
   const r = check.result;
   switch (r.kind) {
     case "identical":
-      return { text: "No changes since your approval", tone: "ok" };
+      return { text: "Just a rebase or merge, nothing changed since your approval", tone: "ok" };
     case "resolved":
       return r.stillUsed.length
-        ? { text: "No new changes · check resolved conflicts", tone: "warn" }
-        : { text: "No changes since your approval · conflicts resolved", tone: "ok" };
+        ? { text: "Just a rebase or merge · check resolved conflicts", tone: "warn" }
+        : { text: "Just a rebase or merge, conflicts resolved, nothing changed since your approval", tone: "ok" };
     case "changed": {
       const n = r.added + r.removed;
       return { text: `${n} line${n === 1 ? "" : "s"} changed since your approval`, tone: "warn" };
