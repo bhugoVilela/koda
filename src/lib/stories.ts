@@ -2690,8 +2690,8 @@ function earliestRanks(lg: LayoutGraph) {
  * The pairs go to dagre as constraints, so its crossing reduction works around
  * them, but it doesn't always honour them (an entry with nothing to average
  * goes back to its old index). So after it orders a column, `customOrder` puts
- * the kept siblings back in order, in the slots they hold between them; new
- * cards, arrow bends and area borders stay where dagre put them.
+ * the kept siblings back in order, in the slots they hold between them. Then
+ * `uncross` moves new cards and arrow bends to where fewer lines cross.
  */
 function keepOrder(
   g: LayoutGraph,
@@ -2714,8 +2714,130 @@ function keepOrder(
           (v, i) => (lg.node(v).order = i),
         );
       }
+      const columns = [...layers].sort(([a], [b]) => a - b).map(([, layer]) => layer);
+      for (const layer of columns) layer.sort((a, b) => lg.node(a).order! - lg.node(b).order!);
+      uncross(lg, columns, (v) => middles.has(v)).forEach((column) => column.forEach((v, i) => (lg.node(v).order = i)));
     },
   };
+}
+
+/**
+ * The columns with fewer lines crossing, moving only what isn't kept: new
+ * cards, and the bends of arrows that pass through a column on their way to a
+ * later one. Dagre can leave a bend on the wrong side of a kept card, which
+ * then crosses other arrows and pulls the card it leads to out of place.
+ *
+ * It goes over the columns left to right and back, a few times, putting each
+ * bend and new card where it crosses the fewest lines to the column before.
+ * That can cross more lines to the column after, so the best answer seen is
+ * the one returned: the columns as given, unless another crosses fewer.
+ *
+ * It takes no account of dagre's area borders, as `tidyLayout` never gives
+ * dagre any: it lays areas out one at a time, each a plain block in the
+ * graph around it.
+ */
+function uncross(lg: LayoutGraph, columns: string[][], isKept: (v: string) => boolean): string[][] {
+  const SWEEPS = 8;
+  const before = new Map<string, string[]>();
+  const after = new Map<string, string[]>();
+  for (const v of columns.flat()) {
+    before.set(
+      v,
+      (lg.inEdges(v) ?? []).map((e) => e.v),
+    );
+    after.set(
+      v,
+      (lg.outEdges(v) ?? []).map((e) => e.w),
+    );
+  }
+  let best = columns;
+  let fewest = crossings(columns, after);
+  // Which way the first sweep goes changes where they end up, so try both.
+  for (const startRight of [false, true]) {
+    let now = columns;
+    for (let sweep = 0; sweep < SWEEPS && fewest > 0; sweep++) {
+      const leftwards = (sweep % 2 === 1) !== startRight;
+      const next = [...now];
+      for (let i = 1; i < next.length; i++) {
+        const at = leftwards ? next.length - 1 - i : i;
+        next[at] = settleColumn(next[at], next[leftwards ? at + 1 : at - 1], leftwards ? after : before, isKept);
+      }
+      now = next;
+      const count = crossings(now, after);
+      if (count < fewest) {
+        fewest = count;
+        best = now;
+      }
+    }
+  }
+  return best;
+}
+
+/**
+ * One column with everything that isn't kept put where its lines to `beside`,
+ * the column next to it, cross the fewest others. Where several places are as
+ * good, it goes by the middle of what it's joined to, then by where it was.
+ */
+function settleColumn(
+  column: string[],
+  beside: string[],
+  joined: Map<string, string[]>,
+  isKept: (v: string) => boolean,
+): string[] {
+  const place = new Map(beside.map((v, i) => [v, i]));
+  const was = new Map(column.map((v, i) => [v, i]));
+  const ends = new Map(column.map((v) => [v, joined.get(v)!.map((n) => place.get(n)!)]));
+  const middle = new Map(
+    column.map((v) => {
+      const at = ends.get(v)!;
+      return [v, at.length ? at.reduce((sum, y) => sum + y, 0) / at.length : was.get(v)!];
+    }),
+  );
+  const byMiddle = (a: string, b: string) => middle.get(a)! - middle.get(b)! || was.get(a)! - was.get(b)!;
+  /** Lines crossing between two of the column's nodes, with `a` above `b`. */
+  const crossing = (a: string, b: string) => {
+    let n = 0;
+    for (const x of ends.get(a)!) for (const y of ends.get(b)!) if (x > y) n++;
+    return n;
+  };
+
+  const out = column.filter(isKept);
+  for (const v of column.filter((v) => !isKept(v)).sort(byMiddle)) {
+    // Both counted from the top place, as the change each step down makes.
+    let lines = 0;
+    let misplaced = 0;
+    let spot = { at: 0, lines, misplaced };
+    out.forEach((other, i) => {
+      lines += crossing(other, v) - crossing(v, other);
+      misplaced += Math.sign(byMiddle(other, v));
+      if (lines < spot.lines || (lines === spot.lines && misplaced < spot.misplaced))
+        spot = { at: i + 1, lines, misplaced };
+    });
+    out.splice(spot.at, 0, v);
+  }
+  return out;
+}
+
+/** How many lines cross between each column and the next. */
+function crossings(columns: string[][], after: Map<string, string[]>): number {
+  let total = 0;
+  for (let i = 0; i + 1 < columns.length; i++) {
+    const place = new Map(columns[i + 1].map((v, at) => [v, at]));
+    // Where the lines so far end, in order: a new one crosses those ending below it.
+    const ended: number[] = [];
+    for (const v of columns[i]) {
+      for (const end of after
+        .get(v)!
+        .map((w) => place.get(w)!)
+        .sort((a, b) => a - b)) {
+        let at = ended.length;
+        while (at > 0 && ended[at - 1] > end) at--;
+        total += ended.length - at;
+        ended.splice(at, 0, end);
+      }
+    }
+  }
+  return total;
 }
 
 /**

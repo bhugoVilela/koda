@@ -1174,6 +1174,78 @@ describe("stable tidyLayout", () => {
     noOverlaps(p, withNew);
   });
 
+  describe("long arrows", () => {
+    // Work starts at a to g, one column; k and n are in the third, and z in the last.
+    const starts = ["a", "b", "c", "d", "e", "f", "g"];
+    const sizes: Record<string, { w: number; h: number }> = {
+      start: { w: 200, h: 66 },
+      m: { w: 240, h: 116 },
+      n: { w: 240, h: 87 },
+    };
+    const cards = ["start", ...starts, "h", "i", "j", "m", "k", "n", "z"].map((id) => ({
+      id,
+      ...(sizes[id] ?? { w: 240, h: 32 }),
+    }));
+    const arrows = [
+      ...starts.map((s) => `start>${s}`),
+      ...["b>h", "b>i", "b>j", "h>z", "i>z", "j>k", "k>z", "f>m", "g>m", "m>n"],
+    ].map((a) => ({ from: a.split(">")[0], to: a.split(">")[1] }));
+    const column = (x: number, ys: Record<string, number>) =>
+      Object.fromEntries(Object.entries(ys).map(([id, y]) => [id, { x, y }]));
+    const left = {
+      start: { x: 0, y: 130 },
+      ...column(248, { a: 0, b: 48, c: 96, d: 144, e: 192, f: 240, g: 288 }),
+      ...column(536, { h: 0, i: 48, j: 96, m: 220 }),
+    };
+    const wanted = { ...left, ...column(824, { k: 96, n: 235 }), z: { x: 1112, y: 48 } };
+    const crossed = { ...left, ...column(824, { k: 0, n: 235 }), z: { x: 1112, y: 144 } };
+    type Places = Record<string, { x: number; y: number }>;
+    const middle = (p: Places, id: string) => p[id].y + cards.find((c) => c.id === id)!.h / 2;
+
+    for (const [name, keep] of Object.entries({ wanted, crossed }))
+      it(`go round the cards on the side that crosses nothing, from the ${name} layout`, () => {
+        const p = tidyLayout(cards, arrows, [], keep);
+        // Level with what they follow: nothing is pulled away by an arrow on the wrong side.
+        expect(Math.abs(middle(p, "k") - middle(p, "j"))).toBeLessThan(20);
+        expect(Math.abs(middle(p, "n") - middle(p, "m"))).toBeLessThan(20);
+        // The arrows from h and i to z pass above k.
+        expect(p.z.y).toBeLessThan(p.k.y);
+        expect(p.z.y).toBeGreaterThanOrEqual(p.h.y);
+        for (const ids of [starts, ["h", "i", "j", "m"], ["k", "n"]])
+          expect([...ids].sort((a, b) => p[a].y - p[b].y)).toEqual(ids);
+        noOverlaps(p, cards);
+        expect(tidyLayout(cards, arrows, [], p)).toEqual(p);
+      });
+
+    it("hold inside an area, which stays one block", () => {
+      const inside = cards.map((c) => c.id).filter((id) => id !== "start");
+      const around = [...cards, box("above"), box("below")];
+      const area = [{ id: "A", title: "A", nodes: inside }];
+      const keep = { ...crossed, above: { x: 248, y: -200 }, below: { x: 248, y: 500 } };
+      const p = tidyLayout(
+        around,
+        [...arrows, { from: "start", to: "above" }, { from: "start", to: "below" }],
+        area,
+        keep,
+      );
+      expect(Math.abs(middle(p, "k") - middle(p, "j"))).toBeLessThan(20);
+      expect(p.above.y + 80).toBeLessThan(Math.min(...inside.map((id) => p[id].y)));
+      expect(p.below.y).toBeGreaterThan(Math.max(...inside.map((id) => p[id].y + cards.find((c) => c.id === id)!.h)));
+      noOverlaps(p, around);
+    });
+
+    it("hold with a new card, which goes beside what it follows", () => {
+      const withNew = [...cards, { id: "new", w: 240, h: 32 }];
+      const p = tidyLayout(withNew, [...arrows, { from: "m", to: "new" }], [], crossed);
+      expect(Math.abs(middle(p, "k") - middle(p, "j"))).toBeLessThan(20);
+      expect(p.new.x).toBe(p.n.x);
+      expect(p.new.y).toBeGreaterThan(p.k.y);
+      for (const ids of [starts, ["h", "i", "j", "m"], ["k", "n"]])
+        expect([...ids].sort((a, b) => p[a].y - p[b].y)).toEqual(ids);
+      noOverlaps(p, withNew);
+    });
+  });
+
   // 200 layouts: about a second alone, over the default 5 s while Rust compiles alongside.
   it("keeps the order within every column on random graphs", () => {
     let seed = 7;
