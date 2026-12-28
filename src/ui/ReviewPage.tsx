@@ -15,7 +15,7 @@ import {
   setSummary,
 } from "../lib/app";
 import { DEFAULT_FINDINGS_PROMPT, sendFindings, stackOf } from "../lib/address";
-import { OUTCOME_LABEL } from "../lib/commentChecks";
+import { colleaguesWaiting, OUTCOME_LABEL } from "../lib/commentChecks";
 import { rundown } from "../lib/reviewer";
 import { isDismissed, restoreFinding, settleOffer } from "../lib/reviewEdits";
 import { stackOwner } from "../lib/stories";
@@ -222,6 +222,15 @@ function RoundBody({ pr, round }: { pr: PrSnapshot; round: Round }) {
                   {OUTCOME_LABEL[c.outcome]}
                 </span>{" "}
                 <span title={c.text}>{c.where ? <code>{c.where}</code> : c.text.split("\n")[0].slice(0, 80)}</span>{" "}
+                <span className="dim">{c.note}</span>
+              </li>
+            ))}
+            {colleaguesWaiting(round).map((c) => (
+              <li key={c.id}>
+                <span className="mark warn">{OUTCOME_LABEL[c.outcome]}</span>{" "}
+                <span title={c.text}>
+                  From @{c.author}: {c.where ? <code>{c.where}</code> : c.text.split("\n")[0].slice(0, 80)}
+                </span>{" "}
                 <span className="dim">{c.note}</span>
               </li>
             ))}

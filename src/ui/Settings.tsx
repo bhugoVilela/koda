@@ -310,7 +310,7 @@ export function Settings({ section }: { section?: SettingsSection }) {
               </Row>
               <Row
                 title="Follow up automatically"
-                help="When the author pushes code, answers your comments or asks for your review again, run a quick review of what's new once they've been quiet for five minutes. The card says what became of your comments, and suggests Approve when each one led to a code change. You always click it yourself."
+                help="When the author pushes code, answers your comments or asks for your review again, run a quick review of what's new once they've been quiet for five minutes. The card says what became of your comments, and suggests Approve when each one led to a code change and no colleague's comment is waiting on the author. You always click it yourself."
               >
                 <input
                   type="checkbox"

@@ -1,5 +1,14 @@
 import { cancelClaude, rulesFor, runClaude } from "./claude";
-import { commentsPrompt, commentsSchema, judged, myComments, OUTCOME_LABEL } from "./commentChecks";
+import {
+  colleagueComments,
+  colleaguesPrompt,
+  commentsPrompt,
+  commentsSchema,
+  judged,
+  judgedColleagues,
+  myComments,
+  OUTCOME_LABEL,
+} from "./commentChecks";
 import type { Discussion } from "./github";
 import { baseRef } from "./repos";
 import type { Finding, ModelChoice, PrSnapshot, ReviewMode, ReviewResult, Round, RoundMeta } from "./types";
@@ -268,16 +277,18 @@ export async function runReview(input: RunReviewInput): Promise<Round> {
   const { discussion } = input;
   const mine = discussion && !discussion.cut ? myComments(discussion, input.me) : null;
   const ask = !!mine?.length && input.me.toLowerCase() !== pr.author.login.toLowerCase();
+  const theirs = ask && discussion ? colleagueComments(discussion, input.me, pr.author.login) : [];
   const prompt =
     (input.previous
       ? followUpPrompt(pr, input.body, discussion, input.previous, input.sinceDiff, input.sameCode)
       : firstPrompt(pr, input.body, discussion)) +
-    (ask ? commentsPrompt(mine, input.previous?.result.comments ?? [], input.me) : "");
-  const run = await runClaude<ReviewResult & { comments?: unknown }>({
+    (ask ? commentsPrompt(mine, input.previous?.result.comments ?? [], input.me) : "") +
+    (theirs.length ? colleaguesPrompt(theirs, input.previous?.result.colleagues ?? []) : "");
+  const run = await runClaude<ReviewResult & { comments?: unknown; colleagueComments?: unknown }>({
     jobId: jobId(pr.key),
     prompt,
     system: system.text,
-    schema: ask ? commentsSchema(REVIEW_SCHEMA) : REVIEW_SCHEMA,
+    schema: ask ? commentsSchema(REVIEW_SCHEMA, theirs.length > 0) : REVIEW_SCHEMA,
     choice,
     cwd: worktree,
     fullAccess: input.fullAccess,
@@ -298,11 +309,13 @@ export async function runReview(input: RunReviewInput): Promise<Round> {
     rulesRead: system.rulesRead,
     worktree,
   };
-  const { comments: said, ...output } = run.output;
+  const { comments: said, colleagueComments: saidOfTheirs, ...output } = run.output;
   const result = normalize(output);
   result.findings = keepIdsApart(result.findings, input.previous, input.usedIds);
-  if (ask) result.comments = judged(mine, said, pr.headSha);
-  else if (!mine && input.commented) result.comments = null;
+  if (ask) {
+    result.comments = judged(mine, said, pr.headSha);
+    result.colleagues = judgedColleagues(theirs, saidOfTheirs, pr.headSha);
+  } else if (!mine && input.commented) result.comments = null;
   return { meta, result };
 }
 

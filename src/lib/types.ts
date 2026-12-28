@@ -104,6 +104,12 @@ export interface PrSnapshot {
    */
   saidOutsideDiff?: boolean;
   /**
+   * Reviews with a text of their own, oldest first: like the conversation,
+   * they can ask for something outside the diff. Fetched with threads;
+   * missing in snapshots saved before it existed.
+   */
+  reviewTexts?: ConversationComment[];
+  /**
    * The commit of my last approval, when my latest opinion (approve or
    * request changes, dismissed or not) was an approval. Fetched with threads.
    */
@@ -216,6 +222,16 @@ export interface CommentCheck {
   note: string;
 }
 
+/**
+ * A colleague's comment outside the diff (a review's own text, or in the
+ * conversation), as a round found it. "automated" is text a tool posted with
+ * a person's account, as CI often does.
+ */
+export interface ColleagueCheck extends Omit<CommentCheck, "outcome"> {
+  author: string;
+  outcome: CommentOutcome | "automated";
+}
+
 export interface ReviewResult {
   verdict: Verdict;
   risk: "low" | "medium" | "high";
@@ -228,6 +244,8 @@ export interface ReviewResult {
    * missing when I had left none, and in rounds saved before it existed.
    */
   comments?: CommentCheck[] | null;
+  /** What became of colleagues' comments outside the diff, when `comments` is there. Missing in rounds saved before it existed. */
+  colleagues?: ColleagueCheck[];
 }
 
 export interface RoundMeta {

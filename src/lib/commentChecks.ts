@@ -3,18 +3,29 @@
  * suggest approving it. A review round gets my comments from GitHub (Koda's
  * and ones I wrote there), says for each whether the author changed code for
  * it, and the Board's card offers Approve only when all of them led to a
- * change. Anything in doubt means no suggestion: the card says what to check.
+ * change, and no colleague's comment still waits on the author. Anything in
+ * doubt means no suggestion: the card says what to check.
  */
-import { authorWork, ciFailing, iCommented, mySaidAt, repliesSince } from "./classify";
+import { authorSaid, authorWork, ciFailing, colleaguesSaid, iCommented, mySaidAt, repliesSince } from "./classify";
 import type { Discussion } from "./github";
 import type { ReapprovalCheck } from "./reapproval";
-import type { Column, CommentCheck, CommentOutcome, Finding, PrSnapshot, PushCheck, Round } from "./types";
+import type {
+  ColleagueCheck,
+  Column,
+  CommentCheck,
+  CommentOutcome,
+  Finding,
+  Person,
+  PrSnapshot,
+  PushCheck,
+  Round,
+} from "./types";
 
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 const later = (a: string | null | undefined, b: string | null | undefined) =>
   !!a && (!b || Date.parse(a) > Date.parse(b));
 
-// --- my comments, for the reviewer ---------------------------------------
+// --- comments, for the reviewer ---------------------------------------
 
 /** A comment of mine, as the reviewer is asked about it. */
 export interface MyComment {
@@ -51,13 +62,28 @@ export function myComments(d: Discussion, me: string): MyComment[] {
       outside: false,
     });
   }
+  out.push(...outsideDiff(d, mine));
+  return out;
+}
+
+/** A colleague's comment, as the reviewer is asked about it. */
+export type ColleagueComment = MyComment & { author: string };
+
+/** Colleagues' comments outside the diff. The ones on lines are judged by their threads (authorWork). */
+export const colleagueComments = (d: Discussion, me: string, author: string): ColleagueComment[] =>
+  outsideDiff(d, (p) => !p.isBot && !same(p.login, me) && !same(p.login, author));
+
+/** Comments in reviews' own texts, part by part, and in the conversation, of the people asked for. */
+function outsideDiff(d: Discussion, by: (p: Person) => boolean): ColleagueComment[] {
+  const out: ColleagueComment[] = [];
   d.reviews.forEach((r, i) => {
-    if (!mine(r.author)) return;
+    if (!by(r.author)) return;
     const parts = r.body.replace(/\r\n/g, "\n").split(BODY_SEPARATOR);
     parts.forEach((part, n) => {
       if (!part.trim()) return;
       out.push({
         id: `review:${r.id ?? i}:${n}`,
+        author: r.author.login,
         where: /^\*\*\[`([^`]+)`\]/.exec(part.trim())?.[1] ?? null,
         sha: r.commitSha ?? null,
         text: part.trim(),
@@ -67,14 +93,24 @@ export function myComments(d: Discussion, me: string): MyComment[] {
     });
   });
   d.comments.forEach((c, i) => {
-    if (!mine(c.author) || !c.body.trim()) return;
-    out.push({ id: `comment:${c.id ?? i}`, where: null, sha: null, text: c.body.trim(), replies: [], outside: true });
+    if (!by(c.author) || !c.body.trim()) return;
+    out.push({
+      id: `comment:${c.id ?? i}`,
+      author: c.author.login,
+      where: null,
+      sha: null,
+      text: c.body.trim(),
+      replies: [],
+      outside: true,
+    });
   });
   return out;
 }
 
 const OUTCOMES: CommentOutcome[] = ["changed", "answered", "open", "nothing_asked", "unclear"];
-export const OUTCOME_LABEL: Record<CommentOutcome, string> = {
+const COLLEAGUE_OUTCOMES: ColleagueCheck["outcome"][] = [...OUTCOMES, "automated"];
+export const OUTCOME_LABEL: Record<ColleagueCheck["outcome"], string> = {
+  automated: "Automated",
   changed: "Fixed",
   answered: "Answered without a change",
   open: "Not addressed",
@@ -84,31 +120,38 @@ export const OUTCOME_LABEL: Record<CommentOutcome, string> = {
 
 const MAX_TEXT = 1500;
 const clip = (s: string, n = MAX_TEXT) => (s.length > n ? `${s.slice(0, n)}… (truncated)` : s);
-const promptId = (i: number) => `M${i + 1}`;
+/** Many (CI posting as a person) share this much text, so the prompt stays a prompt. */
+const MAX_COLLEAGUES = 40_000;
+const promptId = (i: number, letter = "M") => `${letter}${i + 1}`;
 
-/** The review's JSON schema, with an answer for each of my comments. */
-export function commentsSchema<T extends { required: string[]; properties: object }>(schema: T) {
+const answersSchema = (whose: string, ids: string, outcomes: string[]) => ({
+  type: "array",
+  description: `What became of each of ${whose}, one entry per id.`,
+  items: {
+    type: "object",
+    required: ["id", "outcome", "note"],
+    properties: {
+      id: { type: "string", description: ids },
+      outcome: { type: "string", enum: outcomes },
+      note: {
+        type: "string",
+        description: "One short sentence: what was changed or answered, or what the reviewer should check.",
+      },
+    },
+  },
+});
+
+/** The review's JSON schema, with an answer for each of my comments, and each of colleagues' if there are any. */
+export function commentsSchema<T extends { required: string[]; properties: object }>(schema: T, colleagues: boolean) {
   return {
     ...schema,
-    required: [...schema.required, "comments"],
+    required: [...schema.required, "comments", ...(colleagues ? ["colleagueComments"] : [])],
     properties: {
       ...schema.properties,
-      comments: {
-        type: "array",
-        description: "What became of each of the reviewer's own comments, one entry per id.",
-        items: {
-          type: "object",
-          required: ["id", "outcome", "note"],
-          properties: {
-            id: { type: "string", description: "M1, M2…" },
-            outcome: { type: "string", enum: OUTCOMES },
-            note: {
-              type: "string",
-              description: "One short sentence: what was changed or answered, or what the reviewer should check.",
-            },
-          },
-        },
-      },
+      comments: answersSchema("the reviewer's own comments", "M1, M2…", OUTCOMES),
+      ...(colleagues
+        ? { colleagueComments: answersSchema("the colleagues' comments", "C1, C2…", COLLEAGUE_OUTCOMES) }
+        : {}),
     },
   };
 }
@@ -142,13 +185,50 @@ In \`comments\`, say what became of each, by its id:
 Comments outside the diff have no thread: the author usually answers them with a plain comment in the Conversation above, so match those by what they're about. When in doubt, say "unclear" and what to check. This is apart from \`findings\`: a finding settled by a reply is "fixed" there, while its comment here is "answered".`;
 }
 
-/** The reviewer's answers put back on my comments. One it left out, or that can't be right, is unclear. */
-export function judged(mine: MyComment[], said: unknown, headSha: string): CommentCheck[] {
+/** The part of the prompt that asks whether colleagues' comments outside the diff still wait on the author. */
+export function colleaguesPrompt(theirs: ColleagueComment[], earlier: ColleagueCheck[]): string {
+  const room = Math.min(MAX_TEXT, Math.floor(MAX_COLLEAGUES / theirs.length));
+  const list = theirs.map((c, i) => {
+    const before = earlier.find((e) => e.id === c.id);
+    return {
+      id: promptId(i, "C"),
+      from: `@${c.author}`,
+      ...(c.where ? { where: c.where } : {}),
+      ...(c.sha ? { writtenOnCommit: c.sha } : {}),
+      comment: clip(c.text, room),
+      ...(before ? { previousRoundSaid: `${before.outcome}: ${before.note}` } : {}),
+    };
+  });
+  return `
+
+These are colleagues' comments on this PR that aren't on a line of the diff:
+${JSON.stringify(list, null, 1)}
+
+In \`colleagueComments\`, say for each, by its id, whether it still waits on the author. The outcomes mean the same as above, for what the colleague asks of the author, with these differences:
+- "nothing_asked": also when it only answers someone, or when the colleague has since taken it back.
+- "automated": a tool wrote it with a person's account, like a CI result, a coverage or deploy report, or a command for a bot. Only when that's plain from the text.
+A request that's neither done nor answered is "open". When in doubt, say "unclear". They're for the reviewer to know about: don't turn them into findings.`;
+}
+
+export const judged = (mine: MyComment[], said: unknown, headSha: string): CommentCheck[] =>
+  putBack(mine, said, headSha, "M", OUTCOMES);
+
+export const judgedColleagues = (theirs: ColleagueComment[], said: unknown, headSha: string): ColleagueCheck[] =>
+  putBack(theirs, said, headSha, "C", COLLEAGUE_OUTCOMES).map((c, i) => ({ ...c, author: theirs[i].author }));
+
+/** The reviewer's answers put back on the comments. One it left out, or that can't be right, is unclear. */
+function putBack<O extends string>(
+  mine: MyComment[],
+  said: unknown,
+  headSha: string,
+  letter: string,
+  outcomes: O[],
+): (Omit<CommentCheck, "outcome"> & { outcome: O | "unclear" })[] {
   const answers = Array.isArray(said) ? (said as { id?: unknown; outcome?: unknown; note?: unknown }[]) : [];
   return mine.map((c, i) => {
     const kept = { id: c.id, where: c.where, sha: c.sha, text: clip(c.text, 300) };
-    const all = answers.filter((a) => a?.id === promptId(i));
-    const outcome = OUTCOMES.find((o) => o === all[0]?.outcome);
+    const all = answers.filter((a) => a?.id === promptId(i, letter));
+    const outcome = outcomes.find((o) => o === all[0]?.outcome);
     if (all.length !== 1 || !outcome) return { ...kept, outcome: "unclear", note: "The follow-up didn't say." };
     if (outcome === "changed" && c.sha === headSha)
       return { ...kept, outcome: "unclear", note: "No code was pushed since this comment." };
@@ -163,13 +243,41 @@ const settled = (c: CommentCheck) => c.outcome === "changed" || c.outcome === "n
 /** The last thing said that a round read. Rounds from before it was kept: when they finished. */
 const readUpTo = (round: Round) => round.meta.readUpTo ?? round.meta.finishedAt;
 
+/** Colleagues' comments that the round found waiting on the author, or couldn't tell. */
+export const colleaguesWaiting = (round: Round) =>
+  (round.result.colleagues ?? []).filter((c) => c.outcome === "open" || c.outcome === "unclear");
+
+/** `conversation` holds this many of the latest: with all of them newer than the round, there may be more. */
+const CONVERSATION_KEPT = 20;
+
 /**
- * The author answered comments of mine since the round read the discussion.
- * Not when the round found them all fixed in the code: a "done" after that
- * changes nothing.
+ * How many comments colleagues left outside the diff that the round hasn't
+ * read, so nobody knows if they ask for something. Someone whose comments
+ * were all automated in the round is a tool: theirs don't count.
+ */
+function colleaguesUnread(pr: PrSnapshot, me: string, round: Round): number {
+  const read = round.result.colleagues;
+  const since = read ? readUpTo(round) : null;
+  const tool = (login: string) => {
+    const theirs = (read ?? []).filter((c) => same(c.author, login));
+    return theirs.length > 0 && theirs.every((c) => c.outcome === "automated");
+  };
+  const unread = colleaguesSaid(pr, me, since).filter((c) => !tool(c.author.login)).length;
+  const said = pr.conversation ?? [];
+  const more = said.length >= CONVERSATION_KEPT && said.every((c) => later(c.createdAt, since));
+  return unread || (more ? 1 : 0);
+}
+
+/**
+ * The author answered since the round read the discussion: me, or a colleague
+ * whose comment holds the suggestion back. Not me when the round found my
+ * comments all fixed in the code: a "done" after that changes nothing.
  */
 export function repliedSinceRound(pr: PrSnapshot, me: string, round: Round): boolean {
-  if (!iCommented(pr, me) || !repliesSince(pr, me, readUpTo(round)).length) return false;
+  if (!iCommented(pr, me)) return false;
+  const held = round.result.comments && (colleaguesWaiting(round).length || colleaguesUnread(pr, me, round));
+  if (held && authorSaid(pr, readUpTo(round)).length) return true;
+  if (!repliesSince(pr, me, readUpTo(round)).length) return false;
   const done = !!round.result.comments && round.result.comments.every(settled);
   return !done || later(mySaidAt(pr, me), readUpTo(round));
 }
@@ -255,10 +363,17 @@ export function commentStanding(pr: PrSnapshot, round: Round | undefined, input:
   const good = allFixed && !serious.length && !disputed.length;
   // All that's left is someone else's: say it, so a missing Approve is never a mystery.
   const work = authorWork(pr, me, input.pushChecks);
+  // Who requested changes is named already: what they wrote with it isn't another thing to wait for.
+  const waiting = colleaguesWaiting(round).filter((c) => !work.changesRequestedBy.some((l) => same(l, c.author)));
+  const openComments = work.openThreads + waiting.filter((c) => c.outcome === "open").length;
+  const unclear = waiting.filter((c) => c.outcome === "unclear").length;
+  const unread = colleaguesUnread(pr, me, round);
   const inTheWay = good
     ? [
         work.changesRequestedBy.length && `${work.changesRequestedBy.join(", ")} requested changes`,
-        work.openThreads && `${plural(work.openThreads, "open comment")} from a colleague`,
+        openComments && `${plural(openComments, "open comment")} from a colleague`,
+        unclear && `${plural(unclear, "unclear comment")} from a colleague`,
+        unread && `${plural(unread, "new comment")} from a colleague since the follow-up`,
         ciFailing(pr) && "CI failing",
       ].filter(Boolean)
     : [];
@@ -270,8 +385,9 @@ export function commentStanding(pr: PrSnapshot, round: Round | undefined, input:
   };
 }
 
-/** My comments a round didn't find fixed, a line each, for the card's tooltip. */
+/** My comments a round didn't find fixed, and colleagues' that wait on the author, a line each, for the card's tooltip. */
 export const toCheck = (round: Round): string[] =>
-  (round.result.comments ?? [])
-    .filter((c) => !settled(c))
-    .map((c) => `${OUTCOME_LABEL[c.outcome]}: ${c.where ?? clip(c.text, 60)}${c.note ? `. ${c.note}` : ""}`);
+  [...(round.result.comments ?? []).filter((c) => !settled(c)), ...colleaguesWaiting(round)].map(
+    (c) =>
+      `${OUTCOME_LABEL[c.outcome]}: ${"author" in c ? `@${c.author}, ` : ""}${c.where ?? clip(c.text, 60)}${c.note ? `. ${c.note}` : ""}`,
+  );

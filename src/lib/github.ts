@@ -225,6 +225,9 @@ function toSnapshot(n: any, me: string, teams: string[] = []): PrSnapshot {
 /** Asked alongside threads, for PRs on a list. Needs $me. */
 const DETAIL_FIELDS = `
   myReviews: reviews(author: $me, last: 30) { nodes { id state body commit { oid } } }
+  reviewTexts: reviews(last: 50, states: [APPROVED, CHANGES_REQUESTED, COMMENTED, DISMISSED]) {
+    nodes { author { ${PERSON} } submittedAt body }
+  }
   dismissals: timelineItems(itemTypes: [REVIEW_DISMISSED_EVENT], last: 50) {
     nodes { ... on ReviewDismissedEvent { previousReviewState review { id } } }
   }
@@ -263,6 +266,10 @@ function toDetails(n: any, me: string) {
     saidOutsideDiff:
       (n.myReviews?.nodes ?? []).some((r: any) => r.state !== "PENDING" && !!r.body?.trim()) ||
       (n.conversation?.nodes ?? []).some((c: any) => !!c.author && c.author.login === me),
+    // Only when, and by whom: a review made of comments on lines has no text, and those are in the threads.
+    reviewTexts: (n.reviewTexts?.nodes ?? [])
+      .filter((r: any) => !!r.body?.trim() && !!r.submittedAt)
+      .map((r: any): ConversationComment => ({ author: person(r.author), createdAt: r.submittedAt })),
     conversation: (n.conversation?.nodes ?? []).map((c: any): ConversationComment => ({
       author: person(c.author),
       createdAt: c.createdAt,

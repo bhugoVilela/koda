@@ -460,6 +460,9 @@ describe("diffSnapshots", () => {
     const outside = reviewedByMe({ threads: [], saidOutsideDiff: true });
     expect(kinds(outside, { ...outside, conversation: said })).toEqual(["authorBack", "ready"]);
     expect(kinds(requested(), requested({ headSha: "bbb" }))).toEqual(["newCommits"]);
+    // The author may be answering a colleague, whose comment holds back my approval. The column stays.
+    const bob = { ...mine, reviewTexts: [{ author: human("bob"), createdAt: T(3) }] };
+    expect(kinds(bob, { ...bob, conversation: said })).toEqual(["authorBack"]);
   });
 });
 

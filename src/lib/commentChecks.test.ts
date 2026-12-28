@@ -1,16 +1,19 @@
 import { describe, expect, it } from "vitest";
 import {
+  colleagueComments,
+  colleaguesPrompt,
   BODY_SEPARATOR,
   commentsPrompt,
   commentStanding,
   judged,
+  judgedColleagues,
   myComments,
   repliedSinceRound,
   type StandingInput,
   toCheck,
 } from "./commentChecks";
 import type { Discussion } from "./github";
-import type { CommentCheck, CommentOutcome, Finding, PrSnapshot, ReviewThread, Round } from "./types";
+import type { ColleagueCheck, CommentCheck, CommentOutcome, Finding, PrSnapshot, ReviewThread, Round } from "./types";
 
 const me = "me";
 const human = (login: string) => ({ login, isBot: false });
@@ -29,6 +32,7 @@ const pr = (over: Partial<PrSnapshot> = {}) =>
     threads: [],
     conversation: [],
     saidOutsideDiff: true,
+    reviewTexts: [],
     ciState: "SUCCESS",
     ...over,
   }) as unknown as PrSnapshot;
@@ -173,6 +177,107 @@ describe("repliedSinceRound", () => {
     expect(repliedSinceRound(replied, me, round(three))).toBe(false);
     const read = pr({ conversation: [{ author: human("alice"), createdAt: T(5) }] });
     expect(repliedSinceRound(read, me, round([check("open")]))).toBe(false);
+  });
+});
+
+describe("colleagues' comments outside the diff", () => {
+  const theirs = (outcome: ColleagueCheck["outcome"], author = "bob"): ColleagueCheck => ({
+    ...check("open", { id: "comment:1", where: null, note: "Asks for a changelog entry" }),
+    author,
+    outcome,
+  });
+  const read = (...colleagues: ColleagueCheck[]) => {
+    const r = round(three);
+    return { ...r, result: { ...r.result, colleagues } };
+  };
+  const said = (login: string, day: number, isBot = false) => ({ author: { login, isBot }, createdAt: T(day) });
+
+  it("stop the suggestion while one waits on the author or is unclear, and the card says so", () => {
+    expect(commentStanding(pr(), read(theirs("open")), input())).toEqual({
+      text: "All 3 comments fixed, 1 open comment from a colleague",
+      tone: "warn",
+      approve: null,
+    });
+    expect(commentStanding(pr(), read(theirs("unclear")), input())).toMatchObject({
+      text: "All 3 comments fixed, 1 unclear comment from a colleague",
+      approve: null,
+    });
+    expect(toCheck(read(theirs("open")))).toEqual(["Not addressed: @bob, Please fix. Asks for a changelog entry"]);
+  });
+
+  it("don't once fixed or answered, or when they ask for nothing or a tool wrote them", () => {
+    for (const o of ["changed", "answered", "nothing_asked", "automated"] as const) {
+      expect(commentStanding(pr(), read(theirs(o)), input())?.approve).toBe("c2");
+    }
+  });
+
+  it("stop it when written after the round, in the conversation or a review's text", () => {
+    const text = "All 3 comments fixed, 1 new comment from a colleague since the follow-up";
+    expect(commentStanding(pr({ conversation: [said("bob", 6)] }), read(), input())).toMatchObject({
+      text,
+      approve: null,
+    });
+    expect(commentStanding(pr({ reviewTexts: [said("bob", 6)] }), read(), input())).toMatchObject({
+      text,
+      approve: null,
+    });
+    // Read by the round, a bot's, or the author's.
+    const fine = pr({ conversation: [said("bob", 5), said("ci", 6, true), said("alice", 6)] });
+    expect(commentStanding(fine, read(), input())?.approve).toBe("c2");
+  });
+
+  it("don't count CI posting as a person, once the round has seen it's a tool", () => {
+    const ci = pr({ conversation: [said("jenkins", 6)] });
+    expect(commentStanding(ci, read(theirs("automated", "Jenkins")), input())?.approve).toBe("c2");
+    expect(
+      commentStanding(ci, read(theirs("automated", "jenkins"), theirs("answered", "jenkins")), input())?.approve,
+    ).toBeNull();
+    // So many since that a colleague's may have dropped out of the ones kept.
+    const flood = pr({ conversation: Array.from({ length: 20 }, () => said("jenkins", 6)) });
+    expect(commentStanding(flood, read(theirs("automated", "jenkins")), input())?.approve).toBeNull();
+  });
+
+  it("stop it in a round from before they were read", () => {
+    expect(commentStanding(pr({ conversation: [said("bob", 4)] }), round(three), input())?.approve).toBeNull();
+  });
+
+  it("are named once when their author requested changes", () => {
+    const opinions = [{ author: human("bob"), state: "CHANGES_REQUESTED" as const, submittedAt: T(5) }];
+    expect(commentStanding(pr({ opinions }), read(theirs("open")), input())?.text).toBe(
+      "All 3 comments fixed, bob requested changes",
+    );
+  });
+
+  it("start a follow-up when the author writes back while one is in the way", () => {
+    const answer = pr({ conversation: [said("alice", 6)] });
+    expect(repliedSinceRound(answer, me, read(theirs("open")))).toBe(true);
+    expect(repliedSinceRound(answer, me, read(theirs("answered")))).toBe(false);
+    expect(repliedSinceRound(pr({ conversation: [said("bob", 6), said("alice", 7)] }), me, read())).toBe(true);
+    expect(repliedSinceRound(pr(), me, read(theirs("open")))).toBe(false);
+  });
+
+  it("are given to the reviewer without mine, the author's, bots' or the ones on lines", () => {
+    const d = {
+      comments: [
+        { id: 1, author: human("bob"), body: "Add a changelog entry?", createdAt: T(3) },
+        { id: 2, author: human("alice"), body: "Hi", createdAt: T(3) },
+        { id: 3, author: { login: "ci[bot]", isBot: true }, body: "Passed", createdAt: T(3) },
+        { id: 4, author: human("Me"), body: "Mine", createdAt: T(3) },
+      ],
+      reviews: [{ id: 5, author: human("eve"), state: "COMMENTED", body: "Docs?", submittedAt: T(3), commitSha: "c1" }],
+      threads: [{ id: "T", path: "a.ts", line: 1, comments: [{ author: human("bob"), body: "On a line" }] }],
+    } as unknown as Discussion;
+    const list = colleagueComments(d, me, "alice");
+    expect(list.map((c) => [c.id, c.author])).toEqual([
+      ["review:5:0", "eve"],
+      ["comment:1", "bob"],
+    ]);
+    expect(colleaguesPrompt(list, [])).toContain('"from": "@bob"');
+    const answers = [{ id: "C1", outcome: "automated", note: "" }];
+    expect(judgedColleagues(list, answers, "c2").map((c) => [c.author, c.outcome])).toEqual([
+      ["eve", "automated"],
+      ["bob", "unclear"],
+    ]);
   });
 });
 

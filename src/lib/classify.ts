@@ -154,6 +154,25 @@ export function repliesSince(pr: PrSnapshot, me: string, since: string | null): 
   return out;
 }
 
+/**
+ * What colleagues said outside the diff after `since`: who and when. A tool
+ * posting with a person's account is in it too; bots aren't.
+ */
+export const colleaguesSaid = (pr: PrSnapshot, me: string, since: string | null) =>
+  [...(pr.reviewTexts ?? []), ...(pr.conversation ?? [])].filter(
+    (c) =>
+      isHuman(c.author) &&
+      !same(c.author.login, me) &&
+      !same(c.author.login, pr.author.login) &&
+      (!since || Date.parse(c.createdAt) > Date.parse(since)),
+  );
+
+/** When the author wrote in the conversation after `since`: maybe an answer to a colleague. */
+export const authorSaid = (pr: PrSnapshot, since: string | null): string[] =>
+  (pr.conversation ?? [])
+    .filter((c) => same(c.author.login, pr.author.login) && (!since || Date.parse(c.createdAt) > Date.parse(since)))
+    .map((c) => c.createdAt);
+
 /** When I last said something on the PR: a review, or a comment anywhere. */
 export function mySaidAt(pr: PrSnapshot, me: string): string | null {
   const times = [
@@ -341,7 +360,7 @@ export type PrEvent =
   | { kind: "requested"; key: PrKey }
   | { kind: "reRequested"; key: PrKey }
   | { kind: "newCommits"; key: PrKey; from: string; to: string }
-  /** I left comments, and the author pushed or answered since the last check. */
+  /** I left comments, and the author pushed, or answered me or a colleague, since the last check. */
   | { kind: "authorBack"; key: PrKey }
   /** Moved to Likely ready, other than by a re-request (which has its own event). */
   | { kind: "ready"; key: PrKey; reason: string | null }
@@ -374,7 +393,10 @@ export function diffSnapshots(
     if (p && p.pr.headSha !== n.pr.headSha)
       events.push({ kind: "newCommits", key, from: p.pr.headSha, to: n.pr.headSha });
     if (p && iCommented(n.pr, me)) {
-      const lastReply = (pr: PrSnapshot) => Math.max(0, ...repliesSince(pr, me, null).map((t) => Date.parse(t)));
+      const lastReply = (pr: PrSnapshot) => {
+        const toColleagues = colleaguesSaid(pr, me, null).length ? authorSaid(pr, null) : [];
+        return Math.max(0, ...[...repliesSince(pr, me, null), ...toColleagues].map((t) => Date.parse(t)));
+      };
       if (p.pr.headSha !== n.pr.headSha || lastReply(n.pr) > lastReply(p.pr)) events.push({ kind: "authorBack", key });
     }
     const reRequest = events.some((e) => e.key === key && (e.kind === "reRequested" || e.kind === "requested"));
