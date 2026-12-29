@@ -5,6 +5,8 @@ mod idle;
 mod install;
 mod menu;
 mod panel;
+#[cfg(target_os = "macos")]
+mod panel_drags;
 mod panel_history;
 mod plan_watch;
 mod proc;

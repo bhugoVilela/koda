@@ -43,6 +43,7 @@ What's around the Board and the plans: the window and its tabs, the side panel a
 - **Changing a default changes nothing for existing installs.** Saved settings win; defaults fill in what a state file doesn't have.
 - **A web view is above everything the page draws.** It's hidden while a dialog is open, and a browser tab's while a menu is. Use `Modal` and `Dropdown`, which count themselves; anything else that floats would be covered.
 - **Web pages can't call Koda.** They're given no capabilities. Rust commands also check who calls (`ensure_app`).
+- **A hidden web page takes no drags.** WebKit takes them for a hidden view too, so files dropped on a terminal went to a page left open in another tab. `src-tauri/src/panel_drags.rs` corrects it for every web view; only a real drag from Finder tests it fully.
 - **The app menu gets a key before any page does,** so a shortcut works inside a web page only if its action is in the menu: give one with a default shortcut a `menu`. One the user chose is added there by itself.
 - **Some shortcuts are left to the program in the floating terminal** (`leaveToTerminals`), and are taken out of the menu while it has the keyboard. So are the assistant's own editing keys (`SHELL_SHORTCUTS`, Ctrl-L among them) while its box has it.
 - **Actions destroy nothing,** since a Claude can run them. Reviews' full access and the instruction texts can't be changed by name either.

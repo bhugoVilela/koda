@@ -37,6 +37,8 @@ use tauri::{
     WebviewUrl, WebviewWindow, WebviewWindowBuilder,
 };
 
+#[cfg(target_os = "macos")]
+use crate::panel_drags;
 use crate::{APP_WEBVIEW, ensure_app, panel_history};
 
 const UNLOAD_AFTER: Duration = Duration::from_secs(15 * 60);
@@ -299,9 +301,10 @@ fn stays_at(pane: &Pane, keep_place: bool, at: &Url, url: &Url) -> bool {
     }
 }
 
-/// Pinch to zoom, two-finger double-tap to zoom, and scrolling around the
-/// zoomed page, as in Safari. WebKit has it off, and Tauri has no option for it.
-fn allow_pinch_zoom(panel: &Webview) -> Result<(), String> {
+/// What Tauri has no option for: a hidden page takes no drags (`panel_drags`),
+/// and pinch to zoom, two-finger double-tap to zoom, and scrolling around the
+/// zoomed page, as in Safari, which WebKit has off.
+fn set_up_view(panel: &Webview) -> Result<(), String> {
     panel
         .with_webview(|platform| {
             #[cfg(target_os = "macos")]
@@ -310,6 +313,7 @@ fn allow_pinch_zoom(panel: &Webview) -> Result<(), String> {
             unsafe {
                 let view: &objc2_web_kit::WKWebView = &*platform.inner().cast();
                 view.setAllowsMagnification(true);
+                panel_drags::skip_hidden(view);
             }
         })
         .map_err(|e| e.to_string())
@@ -411,7 +415,7 @@ pub async fn panel_show(
             .window()
             .add_child(builder, position, size)
             .map_err(|e| e.to_string())?;
-        allow_pinch_zoom(&created)?;
+        set_up_view(&created)?;
         panel_history::watch(&app, &created, &pane)?;
         // A new webview is blank until its first page draws; hold it too.
         created.hide().map_err(|e| e.to_string())?;
